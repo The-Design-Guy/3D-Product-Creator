@@ -84,6 +84,7 @@ export default async function handler(req, res) {
   const looks = req.body?.looks && typeof req.body.looks === 'object' ? req.body.looks : null;   // the styles / finishes the app offers (from the client)
   const editor = req.body?.context === 'product_editor';
   if (req.body?.context === 'hero') return heroShot(req, res, text);
+  if (req.body?.context === 'labels') return labelNames(req, res, text);
 
   const settings = nul({
     type:'object', additionalProperties:false,
@@ -326,5 +327,29 @@ async function heroShot(req, res, text) {
     const j = await r.json();
     if (!r.ok) return res.status(502).json({ error:j.error?.message || `OpenAI error ${r.status}` });
     return res.status(200).json({ hero:JSON.parse(j.choices?.[0]?.message?.content || '{}') });
+  } catch (e) { return res.status(500).json({ error:e.message }); }
+}
+
+// labels "with text": from what the user wrote goes in the product, a short name for what sits in each bin
+async function labelNames(req, res, text) {
+  const n = Math.max(1, Math.min(200, +req.body?.n || 1));
+  const sizes = Array.isArray(req.body?.sizes) ? req.body.sizes.slice(0, n).map(v => +v || 0) : [];
+  const schema = { type:'object', additionalProperties:false, required:['labels'], properties:{ labels:{ type:'array', items:{ type:'string' } } } };
+  const system = [
+    'A storage product has N bins, each with a paper label. The user wrote what goes in the product (usually Hebrew).',
+    'Split those items over the bins and return exactly N short label texts (1–3 words, max 22 characters), one per bin, in bin order.',
+    'Each label names what is IN that bin – in the language the user wrote in. Keep the user\'s own words for an item (sizes, codes like M6).',
+    'Bigger items go to bigger bins (sizes = the label widths in mm, a proxy for bin size); neighbouring bins may repeat an item when there are more bins than items; never invent items that were not written.',
+  ].join('\n');
+  const user = `N = ${n}\nBin sizes (label width, mm, in order): ${JSON.stringify(sizes)}\nWhat goes in the product: ${text}`;
+  try {
+    const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST',
+      headers:{ Authorization:`Bearer ${process.env.OPENAI_API_KEY}`, 'content-type':'application/json' },
+      body:JSON.stringify({ model:TEXT_MODEL, temperature:0, response_format:{ type:'json_schema', json_schema:{ name:'labels', strict:true, schema } },
+        messages:[{ role:'system', content:system }, { role:'user', content:user }] }) });
+    const j = await r.json();
+    if (!r.ok) return res.status(502).json({ error:j.error?.message || `OpenAI error ${r.status}` });
+    const out = JSON.parse(j.choices?.[0]?.message?.content || '{}');
+    return res.status(200).json({ labels:(out.labels || []).slice(0, n).map(t => String(t).slice(0, 40)) });
   } catch (e) { return res.status(500).json({ error:e.message }); }
 }
