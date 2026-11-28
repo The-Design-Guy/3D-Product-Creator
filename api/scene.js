@@ -338,10 +338,11 @@ async function labelNames(req, res, text) {
   const system = [
     'A storage product has N bins, each with a paper label. The user wrote what goes in the product (usually Hebrew).',
     'Split those items over the bins and return exactly N short label texts (1–3 words, max 22 characters), one per bin, in bin order.',
-    'Each label names what is IN that bin – in the language the user wrote in. Keep the user\'s own words for an item (sizes, codes like M6).',
+    'Each label names what is IN that bin – in the language the user wrote in (unless told otherwise). Keep the user\'s own words for an item (sizes, codes like M6). The render will put in each bin exactly what its label says, so name concrete items.',
     'Bigger items go to bigger bins (sizes = the label widths in mm, a proxy for bin size); neighbouring bins may repeat an item when there are more bins than items; never invent items that were not written.',
   ].join('\n');
-  const user = `N = ${n}\nBin sizes (label width, mm, in order): ${JSON.stringify(sizes)}\nWhat goes in the product: ${text}`;
+  const he = req.body?.lang === 'he';
+  const user = `N = ${n}\nBin sizes (label width, mm, in order): ${JSON.stringify(sizes)}\nWhat goes in the product: ${text}${he ? `\n(This is the app's ready-made contents "${String(req.body?.preset || '').slice(0, 30)}" – write the labels in HEBREW, naming specific items of that kind, e.g. "ברגים M6", "מחברי USB".)` : ''}`;
   try {
     const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST',
       headers:{ Authorization:`Bearer ${process.env.OPENAI_API_KEY}`, 'content-type':'application/json' },
