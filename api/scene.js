@@ -164,7 +164,7 @@ export default async function handler(req, res) {
       door:nul({ type:'integer', description:'doors on a lock (locker): door number 1–6 (top row 1–3 from the left, bottom row 4–6); null = all its doors' }),
       text:nul({ type:'string', description:'contents (and add): what goes inside the bins of this product (for the realistic render), in the user\'s words' }),
       labels:nul({ type:'object', additionalProperties:false, required:['mode', 'texts', 'per_label', 'clear_texts'], description:'labels op: the paper labels on the bin / drawer fronts of the product', properties:{
-        mode:{ type:'string', enum:['none', 'blank', 'text'], description:'none = no labels, blank = plain white labels, text = labels with writing' },
+        mode:{ type:'string', enum:['none', 'blank', 'text', 'barcode'], description:'none = no labels, blank = plain white labels ("ללא כיתוב"), text = labels with writing, barcode = labels with a barcode ("עם ברקוד")' },
         texts:{ type:'array', items:{ type:'string' }, description:'what to write, in the user\'s words (Hebrew as said), short (≤ 40 chars each); empty = keep the texts it has (with mode text and no texts the labels show the product\'s contents)' },
         per_label:{ type:'boolean', description:'true = texts[0] on label 1, texts[1] on label 2 … ("על התא הראשון…"); false = the texts are spread over all its labels, each over a run of neighbours' },
         clear_texts:{ type:'boolean', description:'true = erase the texts written before' } } }),
