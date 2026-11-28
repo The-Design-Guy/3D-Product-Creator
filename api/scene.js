@@ -339,6 +339,7 @@ async function labelNames(req, res, text) {
     'A storage product has N bins, each with a paper label. The user wrote what goes in the product (usually Hebrew).',
     'Split those items over the bins and return exactly N short label texts (1–3 words, max 22 characters), one per bin, in bin order.',
     'Each label names what is IN that bin – in the language the user wrote in (unless told otherwise). Keep the user\'s own words for an item (sizes, codes like M6). The render will put in each bin exactly what its label says, so name concrete items.',
+    'Trade words: "LN" / "אלן" = Allen key (L-shaped hex key); its screws are Allen bolts = hex socket head cap screws ("ברגי אלן"). A product of Allen keys can hold the keys in some bins and the matching Allen bolts / sizes in others.',
     'Bigger items go to bigger bins (sizes = the label widths in mm, a proxy for bin size); neighbouring bins may repeat an item when there are more bins than items; never invent items that were not written.',
   ].join('\n');
   const he = req.body?.lang === 'he';
