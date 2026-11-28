@@ -47,6 +47,10 @@ const REF_TEXT = {
 
 const HOLES = 'BACK WALL: the back wall of every tilt-bin housing is SOLID, smooth grey plastic – no keyhole hanging slots, no holes, no openings, no screws, no rivets, no metal studs or circles anywhere on it. Keep the side walls as in the model.';
 // stage 1 (or the single-stage render): photorealistic photo from the 3D view
+const ROOM_RULES = [
+  'THE ROOM (when the first image shows one) is exactly the room built there: the same walls – only those, in the same places –, the same floor, the same ceiling height; doors, windows and other openings ONLY where the first image and the description put them, none added and none removed – also when the brief names a kind of place (e.g. "מרפאה" / a clinic): the brief only sets the finishes, colours, decor and loose furniture of THIS room, never its structure.',
+  'TRUE SCALE: every product keeps its real size (the description gives it in cm) against the room (its height in the description), a standard door (about 210 cm high, 80–90 cm wide) and furniture; people, if the brief asks for them, are 160–190 cm tall, stand on the floor at believable distances and are never larger or smaller than the products allow. Never enlarge or shrink a product to fill the frame.',
+].join('\n');
 function prompt(description, background, lighting, brief, labels, structure, productRef, stage, shadow) {
   const n = 1 + labels.length + (productRef ? 1 : 0);
   return [
@@ -57,7 +61,8 @@ function prompt(description, background, lighting, brief, labels, structure, pro
     /tilt-bin/i.test(description) ? HOLES : '',
     'Keep EVERYTHING about the object identical: geometry, proportions, number of bins and units, their order, the camera angle, framing and perspective.',
     'CAMERA LOCKED: the photograph is taken from EXACTLY the camera of the first image – the same position, height, angle, tilt, lens (field of view) and framing. Do not move, raise, lower, rotate, zoom, straighten, re-centre or re-crop the view, and do not "correct" the perspective: every product, wall, door and floor line stays where it is in the frame. Only the background around the edges may be filled in.',
-    'Do not add, remove, move or redesign any part of the product. Do not add text or logos.',
+    'Do not add, remove, move or redesign any part of the product. Do not add text or logos (only the label texts the description gives).',
+    ROOM_RULES,
     brief
       ? 'Client brief (may be in Hebrew). Apply it ONLY to what each section names – the bin contents, the background and surroundings, props around the product – never to the product\'s shape, size, colours or construction:\n<<' + brief + '>>'
       : 'Do not add extra objects.',
@@ -87,6 +92,7 @@ function editPrompt(description, background, brief, labels, structure, masked, i
     labels.length ? `Reference images: ${refLines(labels)}. Use each one ONLY for what it is labelled; never copy a product, shelf or storage unit from a reference image.` : '',
     `Product: ${description}`,
     /tilt-bin/i.test(description) ? HOLES : '',
+    ROOM_RULES,
     brief
       ? 'Client brief (may be in Hebrew). Carry it out by ADDING things – contents inside the existing bins, and anything else the brief names. Never change, move, resize or recolour the products themselves, and keep the room as it is:\n<<' + brief + '>>'
       : 'Do not add anything.',
