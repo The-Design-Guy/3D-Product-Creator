@@ -12,7 +12,11 @@ const OPS = ['add', 'move', 'move_to', 'rotate', 'rotate_to', 'delete', 'duplica
 
 const CATALOGUE = `
 Product types (type key – Hebrew name – footprint width x depth in cm with rot 0 – what can be set):
-- unit – "רב תא" – a single tilt-bin unit, 60 x 20 – unit_bins (2,3,4,5,6,9 = the model / number of bins).
+- unit – "רב תא" – a single tilt-bin unit, 60 wide – unit_bins (2,3,4,5,6,9 = the model / number of bins).
+  MEDIKUP's data per model (unit W x H x D cm · one bin's width · one bin's capacity · max load per bin):
+  2: 60 x 35.4 x 24.6 · 26.5 cm · 14.2 L · 10 kg | 3: 60 x 24 x 19.8 · 17.6 cm · 4.2 L · 5 kg | 4: 60 x 20.9 x 17.1 · 12.5 cm · 2.1 L · 3.8 kg
+  5: 60 x 16.7 x 13.8 · 9.95 cm · 1 L · 2 kg | 6: 60 x 11.2 x 9.4 · 8 cm · 0.37 L · 0.9 kg | 9: 60 x 8.1 x 6.4 · 4.9 cm · 0.1 L · no set limit.
+  Heavy items go in a model whose max load per bin holds them (and never above it); when you choose models for the client's items, check weight as well as size.
 - stand – "מעמד" / "עגלה ומעמד לרב תא" – 60 x 42 – stand_type (single / double sided), base (wheels / legs), height_cm (116, 180 or 200), comp.
 - excl – "עגלת רב-תא EXCLUSIVE" / "עגלת אקסקלוסיב" – double-sided closed cart, 66 x 39, 110–150 cm high – comp (models 4,5,6,9), top (black / white ABS).
 - part – "מחיצת EXCLUSIVE מודולרית" / "מחיצה" – double-sided room-divider, width 30 + cols x 63 cm (2 cols ≈ 129, 3 ≈ 192, 4 ≈ 255, 5 ≈ 318), depth ≈ 40–60, up to 215 cm high – cols (2,3,4,5), comp (models 3,4,5,6,9), top.
