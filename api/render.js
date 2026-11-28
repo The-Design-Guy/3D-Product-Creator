@@ -172,8 +172,8 @@ export default async function handler(req, res) {
   const mk = /^data:image\/png;base64,(.+)$/.exec(String(req.body?.mask || ''));
   if (mk) form.append('mask', new Blob([Buffer.from(mk[1], 'base64')], { type:'image/png' }), 'mask.png');
   const promptText = stage === 'edit'
-    ? editPrompt(String(description).slice(0, 2000), background, brief, labels, structure, !!mk, !!req.body?.itemsOnly)
-    : prompt(String(description).slice(0, 2000), background, lighting, brief, labels, structure, productRef, stage, !!req.body?.shadow);
+    ? editPrompt(String(description).slice(0, 4000), background, brief, labels, structure, !!mk, !!req.body?.itemsOnly)
+    : prompt(String(description).slice(0, 4000), background, lighting, brief, labels, structure, productRef, stage, !!req.body?.shadow);
   form.append('prompt', promptText);
   const gImages = [[`image/${m[1]}`, m[2]], ...refs.map(rm => [`image/${rm[1]}`, rm[2]]), ...(productRef ? [[`image/${pm[1]}`, pm[2]]] : [])];
   // engine: 'gemini' (asked for) or 'auto-gemini' (the page's default for shots on steps: OpenAI when there is no Gemini key)
