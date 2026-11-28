@@ -332,12 +332,13 @@ async function heroShot(req, res, text) {
 
 // labels "with text": from what the user wrote goes in the product, a short name for what sits in each bin
 async function labelNames(req, res, text) {
-  const n = Math.max(1, Math.min(200, +req.body?.n || 1));
+  const n = Math.max(0, Math.min(200, +req.body?.n || 0));
   const sizes = Array.isArray(req.body?.sizes) ? req.body.sizes.slice(0, n).map(v => +v || 0) : [];
-  const schema = { type:'object', additionalProperties:false, required:['labels'], properties:{ labels:{ type:'array', items:{ type:'string' } } } };
+  const schema = { type:'object', additionalProperties:false, required:['labels', 'shelves'], properties:{ labels:{ type:'array', items:{ type:'string' } }, shelves:{ type:'array', items:{ type:'string' } } } };
   const system = [
     'A storage product has N bins, each with a paper label. The user wrote what goes in the product (usually Hebrew).',
-    'Split those items over the bins and return exactly N short label texts (1–3 words, max 22 characters), one per bin, in bin order.',
+    'Split those items over the bins and return exactly N short label texts (1–3 words, max 22 characters), one per bin, in bin order (labels). Bins can be tilt bins, pick bins (ארקליות) or drawers – kind tells which.',
+    'If SHELVES are listed (lowest first; w x d = the shelf, gap = free height above it, mm), return one short text per shelf (shelves) saying what stands on it – heavy and bulky at the bottom, light and small higher up, each fitting its free height. Otherwise shelves = [].',
     'Each label names what is IN that bin – in the language the user wrote in (unless told otherwise). Keep the user\'s own words for an item (sizes, codes like M6). The render will put in each bin exactly what its label says, so name concrete items.',
     'Trade words: "LN" / "אלן" = Allen key (L-shaped hex key); its screws are Allen bolts = hex socket head cap screws ("ברגי אלן"). A product of Allen keys can hold the keys in some bins and the matching Allen bolts / sizes in others.',
     'An item must REALLY FIT its bin: inside_mm = inner width x height x depth of that bin (litres = its volume). A tilt bin #9 (~49 x 69 x 54 mm) takes only tiny items (pins, fuses, earplugs, small screws); #6 small ones; #2–#3 bulky ones (rolls, boxes, gloves). Never give a bin an item bigger than its inside.',
@@ -345,8 +346,9 @@ async function labelNames(req, res, text) {
     'Bigger items go to bigger bins (sizes = the label widths in mm, a proxy for bin size); neighbouring bins may repeat an item when there are more bins than items; never invent items that were not written.',
   ].join('\n');
   const he = req.body?.lang === 'he';
-  const bins = Array.isArray(req.body?.bins) ? req.body.bins.slice(0, n).map(b => ({ w:+b.w || 0, row:+b.row || 0, col:+b.col || 0, ...(b.model ? { model:+b.model, inside_mm:(b.inside_mm || []).slice(0, 3).map(Number), litres:+b.litres || 0 } : {}) })) : [];
-  const user = `N = ${n}\nThe bins in order (w = label width mm ≈ bin size; row 1 = top, col 1 = left): ${JSON.stringify(bins.length ? bins : sizes)}\nWhat goes in the product: ${text}${he ? `\n(This is the app's ready-made contents "${String(req.body?.preset || '').slice(0, 30)}" – write the labels in HEBREW, naming specific items of that kind, e.g. "ברגים M6", "מחברי USB".)` : ''}`;
+  const bins = Array.isArray(req.body?.bins) ? req.body.bins.slice(0, n).map(b => ({ w:+b.w || 0, row:+b.row || 0, col:+b.col || 0, ...(b.kind ? { kind:String(b.kind).slice(0, 12) } : {}), ...(b.model ? { model:+b.model } : {}), ...(b.inside_mm ? { inside_mm:(b.inside_mm || []).slice(0, 3).map(Number) } : {}), ...(b.litres ? { litres:+b.litres } : {}) })) : [];
+  const shelves = Array.isArray(req.body?.shelves) ? req.body.shelves.slice(0, 30).map(x => ({ w:+x.w || 0, d:+x.d || 0, gap:+x.gap || 0 })) : [];
+  const user = `N = ${n}\nShelves (lowest first): ${JSON.stringify(shelves)}\nThe bins in order (w = label width mm ≈ bin size; row 1 = top, col 1 = left): ${JSON.stringify(bins.length ? bins : sizes)}\nWhat goes in the product: ${text}${he ? `\n(This is the app's ready-made contents "${String(req.body?.preset || '').slice(0, 30)}" – write the labels in HEBREW, naming specific items of that kind, e.g. "ברגים M6", "מחברי USB".)` : ''}`;
   try {
     const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST',
       headers:{ Authorization:`Bearer ${process.env.OPENAI_API_KEY}`, 'content-type':'application/json' },
@@ -355,6 +357,6 @@ async function labelNames(req, res, text) {
     const j = await r.json();
     if (!r.ok) return res.status(502).json({ error:j.error?.message || `OpenAI error ${r.status}` });
     const out = JSON.parse(j.choices?.[0]?.message?.content || '{}');
-    return res.status(200).json({ labels:(out.labels || []).slice(0, n).map(t => String(t).slice(0, 40)) });
+    return res.status(200).json({ labels:(out.labels || []).slice(0, n).map(t => String(t).slice(0, 40)), shelves:(out.shelves || []).slice(0, shelves.length).map(t => String(t).slice(0, 60)) });
   } catch (e) { return res.status(500).json({ error:e.message }); }
 }
