@@ -1,6 +1,6 @@
 // Product models ("The Balloon Wall Stand" …) and saved scenes, shared by everyone; changes are admin only.
 // GET  → { models: { <type>: { <name>: { cfg, updated } } }, scenes: { <name>: { kind:'base'|'ready', scene, brief?, light?, camera, updated } } }
-// POST → { action: 'save-model' | 'delete-model' | 'rename-model' | 'save-scene' | 'delete-scene' | 'rename-scene' | 'scene-meta', type?, name, newName?, data?, agent?, cover? }
+// POST → { action: 'save-model' | 'delete-model' | 'rename-model' | 'save-scene' | 'delete-scene' | 'rename-scene' | 'scene-meta' | 'folder-add' | 'folder-rename' | 'folder-delete' | 'scene-folder', type?, name, newName?, data?, agent?, cover? }
 import { redis } from './_redis.js';
 import { isAdmin } from './_auth.js';
 
@@ -11,12 +11,12 @@ async function dropImages(sc, keep = []) {
   if (!urls.length || (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID)) return;
   try { const { del } = await import('@vercel/blob'); await del(urls); } catch {}
 }
-const empty = () => ({ models: {}, scenes: {} });
+const empty = () => ({ models: {}, scenes: {}, folders: [] });
 const TYPES = ['unit', 'stand', 'excl', 'part', 'wall', 'tena', 'smart', 'tamb', 'mtamb', 'mdoor'];
 
 async function read() {
   const raw = await redis(['GET', KEY]);
-  try { const d = raw ? JSON.parse(raw) : empty(); d.models = d.models || {}; d.scenes = d.scenes || {}; return d; } catch { return empty(); }
+  try { const d = raw ? JSON.parse(raw) : empty(); d.models = d.models || {}; d.scenes = d.scenes || {}; d.folders = Array.isArray(d.folders) ? d.folders : []; return d; } catch { return empty(); }
 }
 
 export default async function handler(req, res) {
@@ -42,7 +42,8 @@ export default async function handler(req, res) {
     } else if (action === 'save-scene') {
       if (!data || typeof data !== 'object' || !['base', 'ready'].includes(data.kind)) return res.status(400).json({ error: 'missing data' });
       await dropImages(doc.scenes[n], [data.base?.url, data.final?.url]);
-      doc.scenes[n] = { ...data, updated: new Date().toISOString() };
+      const fo = data.folder !== undefined ? clean(data.folder) : doc.scenes[n]?.folder;   // a scene saved again stays in its folder
+      doc.scenes[n] = { ...data, updated: new Date().toISOString() }; if (fo) doc.scenes[n].folder = fo; else delete doc.scenes[n].folder;
     } else if (action === 'delete-scene') { await dropImages(doc.scenes[n]); delete doc.scenes[n]; }
     else if (action === 'scene-meta') {               // the scene's card: its picture, name and whose project it is
       const sc = doc.scenes[n]; if (!sc) return res.status(404).json({ error: 'אין סצנה בשם הזה' });
@@ -59,6 +60,17 @@ export default async function handler(req, res) {
     else if (action === 'rename-scene') {            // a new name, the same scene and pictures (nothing is deleted from Blob)
       const nn = clean(newName); if (!nn || !doc.scenes[n]) return res.status(400).json({ error: 'שם לא תקין' });
       if (nn !== n) { if (doc.scenes[nn]) await dropImages(doc.scenes[nn], [doc.scenes[n].base?.url, doc.scenes[n].final?.url]); doc.scenes[nn] = doc.scenes[n]; delete doc.scenes[n]; }
+    }
+    // folders of saved scenes: a name list; each scene keeps its folder's name (none = no folder)
+    else if (action === 'folder-add') { if (!doc.folders.includes(n)) doc.folders.push(n); }
+    else if (action === 'folder-rename') {
+      const nn = clean(newName); if (!nn || !doc.folders.includes(n)) return res.status(400).json({ error: 'שם לא תקין' });
+      doc.folders = [...new Set(doc.folders.map(f => f === n ? nn : f))]; for (const sc of Object.values(doc.scenes)) if (sc.folder === n) sc.folder = nn;
+    }
+    else if (action === 'folder-delete') { doc.folders = doc.folders.filter(f => f !== n); for (const sc of Object.values(doc.scenes)) if (sc.folder === n) delete sc.folder; }   // its scenes stay, without a folder
+    else if (action === 'scene-folder') {
+      const sc = doc.scenes[n]; if (!sc) return res.status(404).json({ error: 'אין סצנה בשם הזה' });
+      const f = clean(req.body?.folder); if (f) { sc.folder = f; if (!doc.folders.includes(f)) doc.folders.push(f); } else delete sc.folder;
     }
     else return res.status(400).json({ error: 'unknown action' });
     const out = JSON.stringify(doc);
