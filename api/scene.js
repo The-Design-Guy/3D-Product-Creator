@@ -337,13 +337,15 @@ async function labelNames(req, res, text) {
   const schema = { type:'object', additionalProperties:false, required:['labels', 'shelves'], properties:{ labels:{ type:'array', items:{ type:'string' } }, shelves:{ type:'array', items:{ type:'string' } } } };
   const system = [
     'A storage product has N bins, each with a paper label. The user wrote what goes in the product (usually Hebrew).',
-    'Split those items over the bins and return exactly N short label texts (1–3 words, max 22 characters), one per bin, in bin order (labels). Bins can be tilt bins, pick bins (ארקליות) or drawers – kind tells which.',
+    'Split those items over the bins and return exactly N short label texts (see the length rule below, max 22 characters), one per bin, in bin order (labels). Bins can be tilt bins, pick bins (ארקליות) or drawers – kind tells which.',
     'If SHELVES are listed (lowest first; w x d = the shelf, gap = free height above it, mm), return one short text per shelf (shelves) saying what stands on it – heavy and bulky at the bottom, light and small higher up, each fitting its free height. Otherwise shelves = [].',
     'Each label names what is IN that bin – in the language the user wrote in (unless told otherwise). Keep the user\'s own words for an item (sizes, codes like M6). The render will put in each bin exactly what its label says, so name concrete items.',
     'Trade words: "LN" / "אלן" = Allen key (L-shaped hex key); its screws are Allen bolts = hex socket head cap screws ("ברגי אלן"). A product of Allen keys can hold the keys in some bins and the matching Allen bolts / sizes in others.',
     'An item must REALLY FIT its bin: inside_mm = inner width x height x depth of that bin (litres = its volume). A tilt bin #9 (~49 x 69 x 54 mm) takes only tiny items (pins, fuses, earplugs, small screws); #6 small ones; #2–#3 bulky ones (rolls, boxes, gloves). Never give a bin an item bigger than its inside.',
     'Arrange it like a real tidy storage wall: small items in the small (top) bins, bulky ones in the big (bottom) bins; similar items next to each other in the same row; a row reads as one category where it can.',
     'FIXED lists labels the user already wrote (same order as the bins; "" = free). Return those texts unchanged in their places. Plan the free bins around them: an item the fixed labels already cover (e.g. "כפפות S" / "כפפות M" / "כפפות L" = gloves) gets NO other bin – not even a generic one ("כפפות") – give the free bins other items from the list.',
+    'Keep labels SHORT and clean: 1–2 words when there are more than 12 bins (else 1–3); one language per label (Hebrew, or a Latin code/brand alone – never mixed words like "כבלי Thunderbolt" when a plain Hebrew name exists); every label different from the others unless the bins really hold the same item; no near-duplicates (not five "כבלי מתאם X").',
+    'Masks ("מסכות") in medical contents = the light-blue disposable surgical masks, unless the user named another kind (N95 / FFP2).',
     'Bigger items go to bigger bins (sizes = the label widths in mm, a proxy for bin size); neighbouring bins may repeat an item when there are more bins than items; never invent items that were not written.',
   ].join('\n');
   const he = req.body?.lang === 'he';
