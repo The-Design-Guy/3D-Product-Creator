@@ -12,7 +12,7 @@ async function dropImages(sc, keep = []) {
   try { const { del } = await import('@vercel/blob'); await del(urls); } catch {}
 }
 const empty = () => ({ models: {}, scenes: {}, folders: [] });
-const TYPES = ['unit', 'stand', 'excl', 'part', 'wall', 'tena', 'smart', 'tamb', 'mtamb', 'mdoor'];
+const TYPES = ['unit', 'stand', 'excl', 'part', 'quad', 'wall', 'tena', 'smart', 'tamb', 'mtamb', 'mdoor'];
 
 async function read() {
   const raw = await redis(['GET', KEY]);
@@ -26,7 +26,8 @@ export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error: 'method not allowed' });
     if (!isAdmin(req)) return res.status(401).json({ error: 'נדרש מצב ניהול' });
 
-    const { action, type, name, newName, data } = req.body || {};
+    const { action, type, name, newName, data, img } = req.body || {};
+    const okImg = typeof img === 'string' && img.length < 220000 && /^(https:\/\/|data:image\/(jpeg|webp|png);base64,)/.test(img) ? img : null;   // a model's picture: a Blob address, or a small image itself
     const clean = (v) => (typeof v === 'string' ? v.trim().slice(0, 80) : '');
     const n = clean(name);
     if (!n) return res.status(400).json({ error: 'חסר שם' });
@@ -36,7 +37,7 @@ export default async function handler(req, res) {
       const m = (doc.models[type] = doc.models[type] || {});
       if (action === 'save-model') {
         if (!data || typeof data !== 'object') return res.status(400).json({ error: 'missing data' });
-        m[n] = { cfg: data, updated: new Date().toISOString() };
+        m[n] = { cfg: data, ...(okImg || m[n]?.img ? { img: okImg || m[n].img } : {}), updated: new Date().toISOString() };
       } else if (action === 'delete-model') delete m[n];
       else { const nn = clean(newName); if (!nn || !m[n]) return res.status(400).json({ error: 'שם לא תקין' }); m[nn] = m[n]; delete m[n]; }
     } else if (action === 'save-scene') {
