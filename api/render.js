@@ -54,7 +54,13 @@ const ROOM_RULES = [
   'STAND-INS: a smooth plain grey mannequin (a featureless figure) in the first image is a stand-in for a REAL PERSON that the description names: draw that real person at EXACTLY the mannequin\'s height, place and facing in the frame (the same feet on the same floor spot, the head at the same height) – never taller, shorter or moved, and never resize a product around them; the mannequin itself never appears in the photo.',
 ].join('\n');
 // pick bins (ארקליות) are coloured, never clear – the clear tilt bins in the same prompt must not turn them into clear bins
-const PICK_RULE = 'PICK BINS (ארקליות – open-front bins standing on shelves or hanging on panels) are OPAQUE, SOLID-COLOURED injection-moulded polypropylene in exactly the colour the description gives – bright saturated blue unless it says grey – exactly the blue of the first image. They are NOT transparent, NOT translucent, NOT clear, NOT frosted, NOT white and NOT grey; nothing behind them shows through. They are a different product from the clear tilt-bin drawers.';
+const PICK_RULE = 'PICK BINS (ארקליות – open-front bins standing on shelves or hanging on panels) are solid, fully opaque, glossy injection-moulded polypropylene in a strong saturated royal blue (like a blue LEGO brick), the same blue as the pick bins in the first image, unless the description says grey. Every pick bin is the same solid blue all over – front, sides and back – and hides what is behind it.';
+// the material line only names what is in the picture: tilt-bin wording never reaches a scene of pick bins only
+const materials = (d) => 'Make the materials real: ' + [
+  'matte powder-coated light grey RAL 7035 steel and grey plastic housings',
+  /tilt-bin|tilt bin/i.test(d) ? 'crystal-clear polystyrene tilt-bin drawers with real refraction, subtle reflections and slightly brighter edges where the plastic is thick' : '',
+  /pick bin|ארקלי/i.test(d) ? 'solid opaque royal-blue polypropylene pick bins with a soft glossy sheen' : '',
+  'brushed metal where there is metal'].filter(Boolean).join(', ') + '.';
 const pickRule = (d) => /pick bin|ארקלי/i.test(d) ? PICK_RULE : '';
 function prompt(description, background, lighting, brief, labels, structure, productRef, stage, shadow) {
   const n = 1 + labels.length + (productRef ? 1 : 0);
@@ -80,7 +86,7 @@ function prompt(description, background, lighting, brief, labels, structure, pro
     'Before drawing, count in the FIRST image every unit, every column, every row and every single bin (drawer), from left to right and from top to bottom. The result must have EXACTLY the same number of units, columns, rows and bins, in the same arrangement and sizes. Never add, remove, merge, split, enlarge or shrink bins, rows, columns, shelves or units.',
     'PROFILES AND HARDWARE: every aluminium or steel profile, rail, band, upright and frame keeps exactly the cross-section, width, thickness, slots, rounded corners, colour and finish it has in the FIRST image, and the joints stay exactly as drawn. Do not add screws, bolts, rivets, brackets, connectors, wall plugs, end caps, holes, labels or any fitting that is not in the first image.',
     brief && stage !== 'base' ? 'Anything the brief puts "in the bins" goes INSIDE the bins that already exist (behind the clear front of a tilt bin; in the open front of a pick bin, which stays opaque and coloured); it never creates new bins or changes how many there are. If something cannot be done without changing the count, leave it out.' : '',
-    'Make the materials real: matte powder-coated / injection-moulded light grey RAL 7035 plastic, crystal-clear polystyrene TILT-BIN drawers (only the tilt bins are clear) with real refraction, subtle reflections and slightly brighter edges where the plastic is thick, brushed metal where there is metal.',
+    materials(description),
     // pick bins (ארקליות) are coloured, never clear – the clear tilt bins (and their catalogue photo) must not turn them into clear bins
     pickRule(description),
     background === 'transparent'
@@ -102,7 +108,7 @@ function editPrompt(description, background, brief, labels, structure, masked, i
     /tilt-bin/i.test(description) ? HOLES : '',
     ROOM_RULES,
     brief
-      ? 'Client brief (may be in Hebrew). Carry it out by ADDING things – contents inside the existing bins, and anything else the brief names. Never change, move, resize or recolour the products themselves, and keep the room as it is:\n<<' + brief + '>>'
+      ? 'Client brief (may be in Hebrew). Carry it out ONLY by putting contents inside the bins that already exist. Add an object outside the bins only if the brief names that exact object in so many words; add NO furniture, desks, tables, chairs, computers, screens, carts, racks, shelving, signs, labels, posters or people on your own. Never change, move, resize or recolour the products themselves, and keep the room exactly as it is:\n<<' + brief + '>>'
       : 'Do not add anything.',
     brief && background === 'transparent' ? 'The background must stay fully transparent: apply only what concerns the bin contents.' : '',
     'STRUCTURE LOCK – this overrides everything above, including the client brief:',
