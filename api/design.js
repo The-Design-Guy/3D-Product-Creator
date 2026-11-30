@@ -8,7 +8,7 @@ import { isAdmin } from './_auth.js';
 export const config = { maxDuration: 60 };
 const TEXT_MODEL = process.env.OPENAI_DESIGN_MODEL || process.env.OPENAI_TEXT_MODEL || 'gpt-4.1-mini';
 
-const PTYPES = ['unit', 'stand', 'excl', 'part', 'quad', 'wall', 'tena', 'smart', 'tamb', 'mtamb', 'mdoor', 'tech', 'arc', 'furn', 'lock', 'wb', 'shelf'];
+const PTYPES = ['unit', 'stand', 'excl', 'part', 'quad', 'wall', 'tena', 'smart', 'tamb', 'mtamb', 'mdoor', 'tech', 'arc', 'furn', 'lock', 'wb', 'shelf', 'lf'];
 
 export const KNOWLEDGE = `
 You are an interior / industrial layout designer for Huliot / Medikup storage products. You plan a space as ZONES; the app places the products.
@@ -27,6 +27,7 @@ PRODUCTS (type – Hebrew name – footprint W x D cm, height – what it is goo
 - tech – "ארון עבודה טכני" – 100 x 56 x 195 blue workshop cabinet; tech_variant 1 = 4 shelves, 2 = 32 pick bins, 3 = 1 drawer, 4 = 3 drawers (tools / bins on the doors) – workshops, maintenance, electronics.
 - wb – "שולחן עבודה מאסיבי" – heavy-duty workbench 150 x 75, green anti-static (ESD) top, drawers; wb_variant 1 = 2 drawers, 2 = 2 drawers + perforated back with shelves (170 high), 3 = 4-drawer cabinet + back; wb_tools = tools on the back. THE workbench for electronics, assembly, labs and workshops – use it for benches zones (product type wb) rather than the generic furn bench.
 - shelf – "מידוף לעומס בינוני" / "מדפים" / "מדף מחסן" (MEDIKUP medium-duty shelving): blue perforated uprights, orange beams, galvanised decks; bays 120 / 150 / 180 / 210 / 240 cm clear (a run of bays shares frames), depth 50 / 60 / 80, height 200 / 250, 4 levels by default; back_to_back = double-depth block. THE product for cartons, boxed goods, long items and general warehouse storage. In plans: wall_storage along walls (back to the wall) or island rows (back_to_back true) with aisles of at least 100 cm.
+- lf – "LA FORTEZZA" / "לה פורטצה" / "מערכת מדפים" – light grey boltless steel shelving: bays 117 (default) or 97 cm wide, depth 40 (default) / 30 / 50 / 60, height 200 (default) / 225 / 250, 5 shelves per bay; pick bins (ארקליות) on the shelves: arc_mode mixed (the default when pick bins are wanted) / full. For a whole hall, warehouse or stock room of LA FORTEZZA use ONE zone of kind shelving_hall – the engine lines the walls, adds back-to-back rows with aisles and a 2 m corridor to the door.
 - lock – "לוקר 6 דלתות" – staff locker 90 x 45 x 195, 6 lockable doors – changing rooms, staff areas of plants / clinics / warehouses (wall_storage along a wall, usually 2–6 side by side).
 - arc – "ארקליות" – single open pick bins (not a floor product – leave them for cabinets).
 - unit – a single tilt-bin unit (not a floor product).
@@ -41,6 +42,7 @@ TYPICAL SPACES (pick products that fit; the user's words always win):
 - shop / showroom: quad towers and stands in the middle, wall racks on the walls, a plant or two.
 
 LAYOUT RULES (the engine applies them; plan with them in mind):
+- shelving_hall (LA FORTEZZA): aisles between rows ≥ 150 cm, 200 cm when a picking cart / trolley goes between the shelves (cart true); one cross corridor ≥ 200 cm that reaches the door; rows not against a wall are back to back. Do not add other zones on top of it unless asked (a desk near the door is fine).
 - Main aisle 120–150 cm, side aisles ≥ 90 cm. Nothing in front of a door (1 m clear). Tall cabinets not under windows.
 - Cabinets, racks, benches and workstation rows go against walls (back to the wall). Gondolas / stands / quads / back-to-back workstation islands go in the free middle.
 - A workstation row: desks side by side along the wall with a partition between every two desks (partition.ends true = also one at each end of the row).
@@ -52,7 +54,7 @@ const nul = (t) => ({ anyOf:[t, { type:'null' }] });
 // the plan schema (shared with /api/recreate)
 export function planSchema() {
   const settings = { type:'object', additionalProperties:false,
-    required:['comp', 'cols', 'top', 'base', 'stand_type', 'height_cm', 'tena_size', 'doors', 'md_color', 'bin_layout', 'tech_variant', 'door_acc', 'furn_kind', 'width_cm', 'wb_variant', 'wb_tools', 'wb_top', 'shelving'],
+    required:['comp', 'cols', 'top', 'base', 'stand_type', 'height_cm', 'tena_size', 'doors', 'md_color', 'bin_layout', 'tech_variant', 'door_acc', 'furn_kind', 'width_cm', 'wb_variant', 'wb_tools', 'wb_top', 'shelving', 'lafortezza'],
     properties:{
       comp:nul({ type:'array', items:{ type:'object', additionalProperties:false, required:['model', 'count'], properties:{ model:{ type:'integer', enum:[2, 3, 4, 5, 6, 9] }, count:{ type:'integer' } } }, description:'tilt-bin units per model (part / excl / stand / quad / tamb)' }),
       cols:nul({ type:'integer', enum:[2, 3, 4], description:'part: columns' }),
@@ -77,15 +79,20 @@ export function planSchema() {
         levels:nul({ type:'integer', description:'number of shelf levels (default 4), spread evenly' }),
         back_to_back:nul({ type:'boolean', description:'a second identical run back to back behind it (double depth) – very common' }),
         corner:nul({ type:'string', enum:['none', 'left', 'right'], description:'a second run turning 90° toward the front at that end (L shape); its bays = the first bay' }) } }),
+      lafortezza:nul({ type:'object', additionalProperties:false, required:['bays_cm', 'depth_cm', 'height_cm', 'shelves', 'arc_mode'], description:'lf (LA FORTEZZA) only', properties:{
+        bays_cm:{ type:'array', items:{ type:'integer', enum:[97, 117] }, description:'shelf width of the bays (shelving_hall: one value, used for all); [] = default 117' },
+        depth_cm:nul({ type:'integer', enum:[30, 40, 50, 60] }), height_cm:nul({ type:'integer', enum:[200, 225, 250] }),
+        shelves:nul({ type:'integer', description:'shelves per bay, 2–8 (default 5)' }),
+        arc_mode:nul({ type:'string', enum:['mixed', 'full', 'none'], description:'pick bins (ארקליות) on the shelves: mixed (default when pick bins are wanted) / full / none' }) } }),
     } };
   const product = { type:'object', additionalProperties:false, required:['type', 'settings'], properties:{ type:{ type:'string', enum:PTYPES }, settings } };
   const zone = { type:'object', additionalProperties:false,
-    required:['id', 'name', 'kind', 'wall', 'align', 'offset_cm', 'count', 'rows', 'product', 'partition', 'desk_cm', 'near', 'contents', 'labels'],
+    required:['id', 'name', 'kind', 'wall', 'align', 'offset_cm', 'count', 'rows', 'product', 'partition', 'desk_cm', 'near', 'contents', 'labels', 'cart'],
     properties:{
       id:{ type:'string', description:'short stable id, e.g. "z1"; keep the ids of zones that already exist' },
       name:{ type:'string', description:'Hebrew name of the zone, e.g. "עמדות הרכבה"' },
-      kind:{ type:'string', enum:['workstations', 'workstation_island', 'wall_storage', 'island', 'benches', 'carts', 'decor'],
-        description:'workstations: a row of desks along a wall with partitions between them · workstation_island: two rows of desks back to back in the middle, partitions across · wall_storage: cabinets / racks / gondolas side by side along a wall · island: products in rows in the free middle of the room with aisles · benches: massive workbenches (wb) along a wall · carts: mobile carts / stands next to another zone (near) · decor: plants in free corners' },
+      kind:{ type:'string', enum:['workstations', 'workstation_island', 'wall_storage', 'island', 'benches', 'carts', 'decor', 'shelving_hall'],
+        description:'shelving_hall: the whole room / hall filled with LA FORTEZZA (product type lf) – wall runs + back-to-back rows + aisles + a corridor to the door · workstations: a row of desks along a wall with partitions between them · workstation_island: two rows of desks back to back in the middle, partitions across · wall_storage: cabinets / racks / gondolas side by side along a wall · island: products in rows in the free middle of the room with aisles · benches: massive workbenches (wb) along a wall · carts: mobile carts / stands next to another zone (near) · decor: plants in free corners' },
       wall:nul({ type:'string', enum:['back', 'left', 'right', 'front', 'gypsum'], description:'workstations / wall_storage / benches: the wall (as seen from the front of the room: back = facing the viewer); gypsum = against the gypsum wall(s) in room.obstacles (both faces); null = the app picks (gypsum walls first)' }),
       align:nul({ type:'string', enum:['start', 'center', 'end'], description:'where along the wall: start = the left end (back / front wall) or the back end (side walls); null = center' }),
       offset_cm:nul({ type:'number', description:'where the run starts along its wall, in cm from the start end (left end of back / front, back end of the side walls) – for recreating a real space exactly; null = by align' }),
@@ -98,6 +105,7 @@ export function planSchema() {
         description:'workstation zones: the EXCLUSIVE partitions between the desks (null = no partitions)' }),
       desk_cm:nul({ type:'integer', enum:[120, 160], description:'workstation zones: desk width' }),
       near:nul({ type:'string', description:'carts / decor: id of the zone to stand next to' }),
+      cart:nul({ type:'boolean', description:'shelving_hall: true when a picking cart / trolley goes between the shelves (aisles 2 m instead of 1.5 m)' }),
       contents:nul({ type:'string', description:'what is in the bins of this zone, for the realistic render (in the user\'s words or fitting the kind of space)' }),
       labels:nul({ type:'string', enum:['none', 'blank', 'text'], description:'paper labels on the bin / drawer fronts of this zone\'s products: text = written labels (they show the inventory that belongs there, else the contents), blank = plain white, none / null = no labels. Use text when the user asks for labels with writing or an organised / labelled store, blank for plain labels.' }),
     } };
