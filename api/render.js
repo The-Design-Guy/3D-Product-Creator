@@ -53,6 +53,9 @@ const ROOM_RULES = [
   'TRUE SCALE: every product keeps its real size (the description gives it in cm) against the room (its height in the description), a standard door (about 210 cm high, 80–90 cm wide) and furniture; people, if the brief asks for them, are 160–190 cm tall, stand on the floor at believable distances and are never larger or smaller than the products allow. Never enlarge or shrink a product to fill the frame. PEOPLE NEVER CHANGE THE SCALE: a person is drawn at true size next to the products and, in a close-up, is simply CROPPED by the frame edge (half a body is right) – never shrink or enlarge the products, the room or the camera distance so that a whole person fits in; follow the FRAME SCALE line of the description.',
   'STAND-INS: a smooth plain grey mannequin (a featureless figure) in the first image is a stand-in for a REAL PERSON that the description names: draw that real person at EXACTLY the mannequin\'s height, place and facing in the frame (the same feet on the same floor spot, the head at the same height) – never taller, shorter or moved, and never resize a product around them; the mannequin itself never appears in the photo.',
 ].join('\n');
+// pick bins (ארקליות) are coloured, never clear – the clear tilt bins in the same prompt must not turn them into clear bins
+const PICK_RULE = 'PICK BINS (ארקליות – open-front bins standing on shelves or hanging on panels) are OPAQUE, SOLID-COLOURED injection-moulded polypropylene in exactly the colour the description gives – bright saturated blue unless it says grey – exactly the blue of the first image. They are NOT transparent, NOT translucent, NOT clear, NOT frosted, NOT white and NOT grey; nothing behind them shows through. They are a different product from the clear tilt-bin drawers.';
+const pickRule = (d) => /pick bin|ארקלי/i.test(d) ? PICK_RULE : '';
 function prompt(description, background, lighting, brief, labels, structure, productRef, stage, shadow) {
   const n = 1 + labels.length + (productRef ? 1 : 0);
   return [
@@ -72,13 +75,14 @@ function prompt(description, background, lighting, brief, labels, structure, pro
     brief && background === 'transparent' ? 'The background must stay fully transparent: ignore any background request, apply only what concerns the bin contents.' : '',
     // the structure lock comes AFTER the brief on purpose: the last instructions weigh the most
     'STRUCTURE LOCK – this overrides everything above, including the client brief:',
+    pickRule(description),
     structure ? `Exact layout from the CAD data:\n${structure}\nGo through this layout column by column and row by row: every row of the result must have exactly the number of bins listed (a 6-bin unit is a row of exactly 6 bins, never 5 or 7).` : '',
     'Before drawing, count in the FIRST image every unit, every column, every row and every single bin (drawer), from left to right and from top to bottom. The result must have EXACTLY the same number of units, columns, rows and bins, in the same arrangement and sizes. Never add, remove, merge, split, enlarge or shrink bins, rows, columns, shelves or units.',
     'PROFILES AND HARDWARE: every aluminium or steel profile, rail, band, upright and frame keeps exactly the cross-section, width, thickness, slots, rounded corners, colour and finish it has in the FIRST image, and the joints stay exactly as drawn. Do not add screws, bolts, rivets, brackets, connectors, wall plugs, end caps, holes, labels or any fitting that is not in the first image.',
-    brief && stage !== 'base' ? 'Anything the brief puts "in the bins" goes INSIDE the bins that already exist, behind their clear fronts; it never creates new bins or changes how many there are. If something cannot be done without changing the count, leave it out.' : '',
+    brief && stage !== 'base' ? 'Anything the brief puts "in the bins" goes INSIDE the bins that already exist (behind the clear front of a tilt bin; in the open front of a pick bin, which stays opaque and coloured); it never creates new bins or changes how many there are. If something cannot be done without changing the count, leave it out.' : '',
     'Make the materials real: matte powder-coated / injection-moulded light grey RAL 7035 plastic, crystal-clear polystyrene TILT-BIN drawers (only the tilt bins are clear) with real refraction, subtle reflections and slightly brighter edges where the plastic is thick, brushed metal where there is metal.',
     // pick bins (ארקליות) are coloured, never clear – the clear tilt bins (and their catalogue photo) must not turn them into clear bins
-    /pick bin/i.test(description) ? 'PICK BINS (ארקליות, open-front bins standing on shelves or hanging on panels) are OPAQUE injection-moulded polypropylene in exactly the colour the description gives them – bright blue unless it says grey – solid, not see-through, never clear, never white or grey when the description says blue. They are a different product from the clear tilt bins: never draw them like the tilt-bin reference photo.' : '',
+    pickRule(description),
     background === 'transparent'
       ? (shadow ? 'Isolated product on a fully transparent background with a soft, natural, semi-transparent contact shadow on the ground directly under and just around it, cast from the light described (the shadow stays; no floor, no background – everything else fully transparent).'
         : 'Isolated product with a fully transparent background, no floor and no shadow outside the object.')
@@ -102,9 +106,10 @@ function editPrompt(description, background, brief, labels, structure, masked, i
       : 'Do not add anything.',
     brief && background === 'transparent' ? 'The background must stay fully transparent: apply only what concerns the bin contents.' : '',
     'STRUCTURE LOCK – this overrides everything above, including the client brief:',
+    pickRule(description),
     structure ? `Exact layout of the products in the photograph:\n${structure}\nEvery row of the result must keep exactly the number of bins listed (a 6-bin unit is a row of exactly 6 bins, never 5 or 7).` : '',
     'Keep EXACTLY the units, columns, rows and bins of the FIRST image: never add, remove, merge, split, enlarge or shrink bins, rows, columns, shelves or units. Every profile, rail, upright, side wall and frame keeps its shape, width, colour and finish; add no screws, brackets or fittings. The clear bins stay INSIDE their grey housings. Every bin, drawer, door and shutter keeps EXACTLY its position in the FIRST image: one shown tilted OPEN stays open at the same angle (its contents visible in the open bin), a closed one stays closed – never close an open bin or open a closed one.',
-    brief ? 'Anything the brief puts "in the bins" goes INSIDE the bins that already exist, behind their clear fronts; it never creates new bins or changes how many there are. If something cannot be done without changing the products, leave it out.' : '',
+    brief ? 'Anything the brief puts "in the bins" goes INSIDE the bins that already exist (behind the clear front of a tilt bin; in the open front of a pick bin, which stays opaque and coloured); it never creates new bins or changes how many there are. If something cannot be done without changing the products, leave it out.' : '',
     'New items get the same lighting as the photograph, with natural contact shadows.',
     masked ? 'Only the inside of the bins may change (the masked area): fill it with the contents, sitting naturally inside each bin behind its clear front; everything outside stays exactly as it is.' : '',
     // items only (ארקליות): the page lays the items on the approved empty photo itself, so nothing of the bin can change
