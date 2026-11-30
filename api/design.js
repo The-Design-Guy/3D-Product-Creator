@@ -142,6 +142,7 @@ export default async function handler(req, res) {
   const system = [
     KNOWLEDGE,
     'Answer with the room, the openings, and the FULL list of zones. Zones that exist now are given with their ids: keep them as they are unless the request changes them ("תזיז את העמדות לקיר השמאלי" → change that zone\'s wall; "עוד 2 עמדות" → count + 2; "בלי העגלות" → drop that zone).',
+    'HERE: "כאן" / "בחדר הזה" / "פה" (e.g. "תכין לי כאן מחסן לה פורטצה") = build in the CURRENT room – room null and openings null (keep its size, doors and windows), clear_scene true. "מחסן לה פורטצה" / "אולם מדפי לה פורטצה" = ONE zone of kind shelving_hall with product type lf.',
     'A new space ("תיצור לי…", "תכנן לי…", a size of a room) → clear_scene true, set the room (all four walls true unless the user says open), add a door on the front wall (double, 160) if the user did not mention doors, and plan zones for the whole space.',
     'Every zone needs a product (except workstation zones: product = the furn station / desk, partition = the partitions). Keep settings minimal: only what matters; the rest null.',
     'Write names, understood and notes in the language of the request. Never invent products that are not in the list.',
