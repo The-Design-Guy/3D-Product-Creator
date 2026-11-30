@@ -48,7 +48,7 @@ export default async function handler(req, res) {
       if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID) return res.status(501).json({ error:'לא חובר אחסון תמונות (Vercel Blob) – ראו README' });
       const nid = randomBytes(15).toString('base64').replace(/[^a-z0-9]/gi, '').toLowerCase().padEnd(20, '0').slice(0, 20);
       const share = String(req.query?.share || '') === '1', now = Date.now(), exp = now + (share ? SHARE_TTL : TTL) * 1000;
-      await save(nid, { kind:'items', status:'waiting', created:now, exp, items:[], rows:null, questions:[], error:'', ...(share ? { share:true, ...agent(await jsonBody(req)) } : {}) });
+      await save(nid, { kind:'items', status:'waiting', created:now, exp, items:[], rows:null, questions:[], error:'', ...(String(req.query?.lang || '') === 'en' ? { lang:'en' } : {}), ...(share ? { share:true, ...agent(await jsonBody(req)) } : {}) });
       return res.status(200).json({ id:nid, exp });
     }
     const s = await load(id);
@@ -108,7 +108,7 @@ export default async function handler(req, res) {
       if (!process.env.OPENAI_API_KEY) return res.status(500).json({ error:'OPENAI_API_KEY is not set' });
       s.status = 'analyzing'; await save(id, s);
       try {
-        const out = await analyzeInventory({ items });
+        const out = await analyzeInventory({ items, lang:(s.lang === 'en' || String(req.query?.lang || '') === 'en') ? 'en' : 'he' });
         s.rows = out.rows; s.questions = out.questions; s.status = 'review'; await save(id, s);
         return res.status(200).json(out);
       } catch (e) { s.status = 'capturing'; s.error = e.message; await save(id, s); return res.status(502).json({ error:e.message }); }

@@ -65,6 +65,14 @@ const SCHEMA = { type:'object', additionalProperties:false,
     description_en:{ type:'string', description:'the same in English' },
   } };
 
+// English site: the texts the person reads (problem, floor, walls, style, the render brief) in English
+const EN_SCHEMA = (() => { const s = JSON.parse(JSON.stringify(SCHEMA)), p = s.properties;
+  p.problem.description = 'English, short: what is wrong with the photos when ok is false; empty otherwise';
+  p.floor.description = 'English: the floor, e.g. "light wood parquet", "grey tiles"';
+  p.wall_color.description = 'English: colour / finish of the walls';
+  p.style.description = 'English: what kind of place it is and its style, e.g. "colourful candy store", "industrial warehouse"';
+  p.description_he.description = 'English (despite the field name), 1–2 sentences describing the room for the realistic render (floor, walls, ceiling, light, atmosphere). No furniture that will be replaced.';
+  return s; })();
 const SYSTEM = `You read a room from 8 photos taken by someone standing near the middle of it and turning clockwise (to the right), 45° between photos.
 Photo 1 faces the BACK wall. Photo 3 faces the RIGHT wall, photo 5 the FRONT wall (behind the starting direction), photo 7 the LEFT wall; photos 2, 4, 6, 8 show the corners between them.
 Estimate the room's size from things of known size: doors are about 200–210 cm high and 80–90 cm wide, ceilings about 260–300 cm, floor tiles 60 cm, power sockets about 30 cm above the floor, a kitchen counter 90 cm.
@@ -81,7 +89,7 @@ export default async function handler(req, res) {
       if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID) return res.status(501).json({ error:'לא חובר אחסון תמונות (Vercel Blob) – ראו README' });
       const nid = randomBytes(15).toString('base64').replace(/[^a-z0-9]/gi, '').toLowerCase().padEnd(20, '0').slice(0, 20);
       const share = String(req.query?.share || '') === '1', now = Date.now();
-      await save(nid, { status:'waiting', created:now, photos:Array(MAX_PHOTOS).fill(null), result:null, error:'', ...(share ? { share:true, exp:now + SHARE_TTL * 1000, ...agent(await jsonBody(req)) } : {}) });
+      await save(nid, { status:'waiting', created:now, photos:Array(MAX_PHOTOS).fill(null), result:null, error:'', ...(String(req.query?.lang || '') === 'en' ? { lang:'en' } : {}), ...(share ? { share:true, exp:now + SHARE_TTL * 1000, ...agent(await jsonBody(req)) } : {}) });
       return res.status(200).json({ id:nid, ttl:share ? SHARE_TTL : TTL, exp:share ? now + SHARE_TTL * 1000 : now + TTL * 1000 });
     }
     const s = await load(id);
@@ -131,6 +139,7 @@ export default async function handler(req, res) {
       if (urls.length < 4) return res.status(400).json({ error:'צריך לפחות 4 תמונות' });
       if (!process.env.OPENAI_API_KEY) return res.status(500).json({ error:'OPENAI_API_KEY is not set' });
       s.status = 'analyzing'; await save(id, s);
+      const EN = s.lang === 'en' || String(req.query?.lang || '') === 'en';
       // one measurement the person knows anchors the scale (photos alone give no real size)
       const kb = await jsonBody(req), KN = { back:'the BACK wall (photo 1) is', side:'each SIDE wall (photos 3 and 7) is', height:'the ceiling height is' };
       const known = kb && KN[kb.known?.what] && +kb.known.m > 0.5 && +kb.known.m < 200 ? { what:kb.known.what, m:+kb.known.m } : null;
@@ -140,8 +149,8 @@ export default async function handler(req, res) {
       s.photos.forEach((u, k) => { if (u) content.push({ type:'text', text:`Photo ${k + 1}:` }, { type:'image_url', image_url:{ url:u, detail:'high' } }); });
       const r = await fetch('https://api.openai.com/v1/chat/completions', {
         method:'POST', headers:{ Authorization:`Bearer ${process.env.OPENAI_API_KEY}`, 'content-type':'application/json' },
-        body:JSON.stringify({ model:VISION_MODEL, temperature:0, response_format:{ type:'json_schema', json_schema:{ name:'room_scan', strict:true, schema:SCHEMA } },
-          messages:[{ role:'system', content:SYSTEM }, { role:'user', content }] }),
+        body:JSON.stringify({ model:VISION_MODEL, temperature:0, response_format:{ type:'json_schema', json_schema:{ name:'room_scan', strict:true, schema:EN ? EN_SCHEMA : SCHEMA } },
+          messages:[{ role:'system', content:EN ? SYSTEM + '\nWrite every text field in English.' : SYSTEM }, { role:'user', content }] }),
       });
       const j = await r.json();
       if (!r.ok) { s.status = 'capturing'; s.error = j.error?.message || `OpenAI ${r.status}`; await save(id, s); return res.status(502).json({ error:s.error }); }

@@ -187,7 +187,7 @@ let next = 0, stream = null, heading = null, h0 = null, holdT = 0, compass = fal
 
 function show(id) { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; }
 async function api(a, body, type) {
-  const r = await fetch(`/api/scan?a=${a}&id=${encodeURIComponent(SID)}${a === 'photo' ? '&n=' + body.n : ''}`, {
+  const r = await fetch(`/api/scan?a=${a}&id=${encodeURIComponent(SID)}${a === 'photo' ? '&n=' + body.n : ''}${window.HG_EN ? '&lang=en' : ''}`, {
     method:'POST', headers:type ? { 'content-type':type } : { 'content-type':'application/json' },
     body:a === 'photo' ? body.blob : JSON.stringify(body || {}) });
   const j = await r.json().catch(() => ({}));

@@ -55,7 +55,15 @@ const SYSTEM = [
 ].join('\n');
 
 // items: [{ url, ref, note, dims:{ l, w, h } }] – photos with what was said about each; text: free text; rows: the table so far
-export async function analyzeInventory({ text = '', items = [], rows = [] }) {
+// English site: the same schema and rules, but every text the client reads is in English
+const EN_SCHEMA = (() => { const s = JSON.parse(JSON.stringify(SCHEMA)), p = s.properties.rows.items.properties;
+  p.name.description = 'the item, in English, short';
+  p.size_basis.description = 'English, very short: what the size is based on – "by credit card", "by ruler", "rough estimate (no reference object)", "as written"';
+  s.properties.questions.description = 'at most 3 short questions in English about what is missing and matters for planning (mainly quantities); empty if nothing';
+  return s; })();
+const EN_SYSTEM = SYSTEM.replace('Write names, notes, size_basis and questions in Hebrew.', 'Write names, notes, size_basis and questions in English.');
+export async function analyzeInventory({ text = '', items = [], rows = [], lang = 'he' }) {
+  const en = lang === 'en';
   const content = [{ type:'text', text:`Existing rows: ${JSON.stringify(rows.slice(0, 80))}\n\nClient text:\n${text || '(none)'}` }];
   items.forEach((it, k) => {
     const R = REFS[it.ref] || REFS.none, d = it.dims || {};
@@ -65,8 +73,8 @@ export async function analyzeInventory({ text = '', items = [], rows = [] }) {
   const r = await fetch('https://api.openai.com/v1/chat/completions', {
     method:'POST',
     headers:{ Authorization:`Bearer ${process.env.OPENAI_API_KEY}`, 'content-type':'application/json' },
-    body:JSON.stringify({ model:VISION_MODEL, temperature:0, response_format:{ type:'json_schema', json_schema:{ name:'inventory', strict:true, schema:SCHEMA } },
-      messages:[{ role:'system', content:SYSTEM }, { role:'user', content }] }),
+    body:JSON.stringify({ model:VISION_MODEL, temperature:0, response_format:{ type:'json_schema', json_schema:{ name:'inventory', strict:true, schema:en ? EN_SCHEMA : SCHEMA } },
+      messages:[{ role:'system', content:en ? EN_SYSTEM : SYSTEM }, { role:'user', content }] }),
   });
   const j = await r.json();
   if (!r.ok) throw new Error(j.error?.message || `OpenAI error ${r.status}`);

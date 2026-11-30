@@ -18,7 +18,7 @@ export default async function handler(req, res) {
   const rows = Array.isArray(req.body?.rows) ? req.body.rows.slice(0, 80) : [];
   if (!text.trim() && !items.length) return res.status(400).json({ error: 'אין טקסט או תמונה לנתח' });
   try {
-    return res.status(200).json(await analyzeInventory({ text, items, rows }));
+    return res.status(200).json(await analyzeInventory({ text, items, rows, lang:req.body?.lang === 'en' ? 'en' : 'he' }));
   } catch (e) {
     return res.status(502).json({ error:e.message });
   }

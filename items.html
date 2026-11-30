@@ -139,7 +139,7 @@ const tipFor = (r) => TIPS[r] || 'הניחו אותו צמוד לפריט ובא
 let items = [], cur = null, editIdx = -1;
 const show = (id) => { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; scrollTo(0, 0); };
 async function api(a, body, type) {
-  const r = await fetch(`/api/invscan?a=${a}&id=${encodeURIComponent(SID)}${a === 'photo' ? '&n=' + body.n : ''}`, {
+  const r = await fetch(`/api/invscan?a=${a}&id=${encodeURIComponent(SID)}${a === 'photo' ? '&n=' + body.n : ''}${window.HG_EN ? '&lang=en' : ''}`, {
     method:'POST', headers:{ 'content-type':type || 'application/json' }, body:type ? body.blob : JSON.stringify(body || {}) });
   const j = await r.json().catch(() => ({}));
   if (r.status === 410 && /פג תוקף/.test(j.error || '')) expiredBox();
