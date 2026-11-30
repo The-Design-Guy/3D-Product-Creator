@@ -61,6 +61,8 @@ const materials = (d) => 'Make the materials real: ' + [
   /tilt-bin|tilt bin/i.test(d) ? 'crystal-clear polystyrene tilt-bin drawers with real refraction, subtle reflections and slightly brighter edges where the plastic is thick' : '',
   /pick bin|ארקלי/i.test(d) ? 'solid opaque royal-blue polypropylene pick bins with a soft glossy sheen' : '',
   'brushed metal where there is metal'].filter(Boolean).join(', ') + '.';
+// chairs: the image model tends to tip the backrest forward over the seat
+const CHAIR = 'CHAIRS: every chair backrest rises from the BACK edge of the seat and leans slightly BACKWARDS, away from the seat (a normal relaxed recline); it never leans forward over the seat. Armrests sit at elbow height, about 20 cm above the seat, lower than the top of the backrest.';
 const pickRule = (d) => /pick bin|ארקלי/i.test(d) ? PICK_RULE : '';
 function prompt(description, background, lighting, brief, labels, structure, productRef, stage, shadow) {
   const n = 1 + labels.length + (productRef ? 1 : 0);
@@ -70,6 +72,7 @@ function prompt(description, background, lighting, brief, labels, structure, pro
     productRef ? `The LAST image is an official catalogue photo of ONE real tilt-bin unit (a 5-bin unit). Use it ONLY as the construction and material reference for every tilt-bin unit in the result: the light grey housing with flat, solid side walls that run the full depth of the unit, its rounded edges, the clear angled bin fronts with their label window, and exactly how each clear bin sits INSIDE the housing between the side walls – a bin never sticks out past the side walls and its clear sides are hidden by the housing, only the clear front shows. Do NOT copy its number of bins, its size, angle or position: the units, their sizes and the number of bins come ONLY from the FIRST image.` : '',
     `Product: ${description}`,
     /tilt-bin/i.test(description) ? HOLES : '',
+    /chair/i.test(description) ? CHAIR : '',
     'Keep EVERYTHING about the object identical: geometry, proportions, number of bins and units, their order, the camera angle, framing and perspective.',
     'CAMERA LOCKED: the photograph is taken from EXACTLY the camera of the first image – the same position, height, angle, tilt, lens (field of view) and framing. Do not move, raise, lower, rotate, zoom, straighten, re-centre or re-crop the view, and do not "correct" the perspective: every product, wall, door and floor line stays where it is in the frame. Only the background around the edges may be filled in.',
     'Do not add, remove, move or redesign any part of the product. Do not add text or logos (only the label texts the description gives).',
@@ -106,6 +109,7 @@ function editPrompt(description, background, brief, labels, structure, masked, i
     labels.length ? `Reference images: ${refLines(labels)}. Use each one ONLY for what it is labelled; never copy a product, shelf or storage unit from a reference image.` : '',
     `Product: ${description}`,
     /tilt-bin/i.test(description) ? HOLES : '',
+    /chair/i.test(description) ? CHAIR : '',
     ROOM_RULES,
     brief
       ? 'Client brief (may be in Hebrew). Carry it out ONLY by putting contents inside the bins that already exist. Add an object outside the bins only if the brief names that exact object in so many words; add NO furniture, desks, tables, chairs, computers, screens, carts, racks, shelving, signs, labels, posters or people on your own. Never change, move, resize or recolour the products themselves, and keep the room exactly as it is:\n<<' + brief + '>>'
