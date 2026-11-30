@@ -2,7 +2,7 @@
 // product photos (hide a built-in one, add one from a file). Names only – the inner keys stay as they are, so the
 // studio photos and the saved scenes keep finding their products.
 // GET  → { names:{ prod:{ <product>:<shown name> }, opt:{ <product>:{ <choice>:<shown name> } } },
-//          photos:{ <product>:{ hide:[<choice>…], extra:[{ id, name, url }] } }, agents:[<name>…] }
+//          photos:{ <product>:{ hide:[<choice>…], extra:[{ id, name, url }] } }, agents:[<name>…], intro?:{ <point>:[<url>…] } }
 // POST → { data }   the whole document (admin only)
 import { redis } from './_redis.js';
 import { isAdmin } from './_auth.js';
@@ -23,6 +23,10 @@ const clean = (d) => {
       .map(e => ({ id:str(e.id, 40), name:str(e.name).trim() || 'תמונה', url:str(e.url, 600) }));
     if (hide.length || extra.length) out.photos[str(p, 120)] = { hide, extra };
   }
+  // the intro's pictures per point (the admin's own, in place of the built-in ones)
+  const intro = (d && d.intro) || {};
+  for (const [k, list] of Object.entries(intro)) if (Array.isArray(list)) { if (!out.intro) out.intro = {};
+    out.intro[str(k, 20)] = list.filter(u => /^(https?:|\/)/.test(String(u || ''))).slice(0, 12).map(u => str(u, 600)); }
   return out;
 };
 
