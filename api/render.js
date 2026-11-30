@@ -1,4 +1,5 @@
 import { TILTBIN_REF } from './_tiltbin_ref.js';
+import { PICKBIN_REF } from './_pickbin_ref.js';
 // Realistic product photo from the current 3D view, via the OpenAI Images "edits" endpoint.
 // Admin only (it spends API credit). The key never leaves the server.
 import { isAdmin } from './_auth.js';
@@ -64,11 +65,12 @@ const materials = (d) => 'Make the materials real: ' + [
 // chairs: the image model tends to tip the backrest forward over the seat
 const CHAIR = 'CHAIRS: every chair backrest rises from the BACK edge of the seat and leans slightly BACKWARDS, away from the seat (a normal relaxed recline); it never leans forward over the seat. Armrests sit at elbow height, about 20 cm above the seat, lower than the top of the backrest.';
 const pickRule = (d) => /pick bin|ארקלי/i.test(d) ? PICK_RULE : '';
-function prompt(description, background, lighting, brief, labels, structure, productRef, stage, shadow) {
-  const n = 1 + labels.length + (productRef ? 1 : 0);
+function prompt(description, background, lighting, brief, labels, structure, productRef, stage, shadow, pickRef) {
+  const n = 1 + labels.length + (productRef ? 1 : 0) + (pickRef ? 1 : 0);
   return [
     `You receive ${n} image${n > 1 ? 's' : ''}. The FIRST image is the 3D viewport render of the product: turn it into a photorealistic photograph of the exact same object.`,
     labels.length ? `Reference images: ${refLines(labels)}. Use each one ONLY for what it is labelled; never copy a product, shelf or storage unit from a reference image.` : '',
+    pickRef ? `The ${productRef ? 'SECOND-TO-LAST' : 'LAST'} image is a photo of real MEDIKUP pick bins (ארקליות) on shelving: every pick bin in the result has exactly this solid, opaque royal-blue plastic, this colour and this sheen – never clear, never grey. Use it ONLY for the pick bins; never copy the shelving, their number or their layout from it.` : '',
     productRef ? `The LAST image is an official catalogue photo of ONE real tilt-bin unit (a 5-bin unit). Use it ONLY as the construction and material reference for every tilt-bin unit in the result: the light grey housing with flat, solid side walls that run the full depth of the unit, its rounded edges, the clear angled bin fronts with their label window, and exactly how each clear bin sits INSIDE the housing between the side walls – a bin never sticks out past the side walls and its clear sides are hidden by the housing, only the clear front shows. Do NOT copy its number of bins, its size, angle or position: the units, their sizes and the number of bins come ONLY from the FIRST image.` : '',
     `Product: ${description}`,
     /tilt-bin/i.test(description) ? HOLES : '',
@@ -102,11 +104,12 @@ function prompt(description, background, lighting, brief, labels, structure, pro
 }
 
 // stage 2 of the two-stage render: the approved, empty base photo is edited – only additions from the brief
-function editPrompt(description, background, brief, labels, structure, masked, itemsOnly) {
-  const n = 1 + labels.length;
+function editPrompt(description, background, brief, labels, structure, masked, itemsOnly, pickRef) {
+  const n = 1 + labels.length + (pickRef ? 1 : 0);
   return [
     `You receive ${n} image${n > 1 ? 's' : ''}. The FIRST image is an approved photorealistic photograph of the product(s) with EMPTY bins. EDIT this photograph: keep every product, unit, bin, profile, frame, wall and floor, the materials, the lighting, the camera angle, perspective and framing exactly as they are – the result must look like the same photograph with things added.`,
     labels.length ? `Reference images: ${refLines(labels)}. Use each one ONLY for what it is labelled; never copy a product, shelf or storage unit from a reference image.` : '',
+    pickRef ? 'The LAST image is a photo of real MEDIKUP pick bins (ארקליות): every pick bin keeps exactly this solid, opaque royal-blue plastic – never clear, never grey. Use it ONLY for the colour and material of the pick bins.' : '',
     `Product: ${description}`,
     /tilt-bin/i.test(description) ? HOLES : '',
     /chair/i.test(description) ? CHAIR : '',
@@ -118,7 +121,7 @@ function editPrompt(description, background, brief, labels, structure, masked, i
     'STRUCTURE LOCK – this overrides everything above, including the client brief:',
     pickRule(description),
     structure ? `Exact layout of the products in the photograph:\n${structure}\nEvery row of the result must keep exactly the number of bins listed (a 6-bin unit is a row of exactly 6 bins, never 5 or 7).` : '',
-    'Keep EXACTLY the units, columns, rows and bins of the FIRST image: never add, remove, merge, split, enlarge or shrink bins, rows, columns, shelves or units. Every profile, rail, upright, side wall and frame keeps its shape, width, colour and finish; add no screws, brackets or fittings. The clear bins stay INSIDE their grey housings. Every bin, drawer, door and shutter keeps EXACTLY its position in the FIRST image: one shown tilted OPEN stays open at the same angle (its contents visible in the open bin), a closed one stays closed – never close an open bin or open a closed one.',
+    'Keep EXACTLY the units, columns, rows and bins of the FIRST image: never add, remove, merge, split, enlarge or shrink bins, rows, columns, shelves or units. Every profile, rail, upright, side wall and frame keeps its shape, width, colour and finish; add no screws, brackets or fittings.' + (/tilt-bin/i.test(description) ? ' The clear tilt bins stay INSIDE their grey housings.' : '') + ' Every bin, drawer, door and shutter keeps EXACTLY its position in the FIRST image: one shown tilted OPEN stays open at the same angle (its contents visible in the open bin), a closed one stays closed – never close an open bin or open a closed one.',
     brief ? 'Anything the brief puts "in the bins" goes INSIDE the bins that already exist (behind the clear front of a tilt bin; in the open front of a pick bin, which stays opaque and coloured); it never creates new bins or changes how many there are. If something cannot be done without changing the products, leave it out.' : '',
     'New items get the same lighting as the photograph, with natural contact shadows.',
     masked ? 'Only the inside of the bins may change (the masked area): fill it with the contents, sitting naturally inside each bin behind its clear front; everything outside stays exactly as it is.' : '',
@@ -181,14 +184,17 @@ export default async function handler(req, res) {
   const ext = (mm) => (mm[1] === 'jpeg' ? 'jpg' : mm[1]);
 
   // with tilt bins in the picture, a real catalogue photo of one unit goes last, as the construction reference
-  const productRef = !!structure && stage !== 'edit';
+  const productRef = /\d+-bin/.test(structure) && /tilt-bin/i.test(String(description)) && stage !== 'edit';   // only with tilt-bin units really in the frame
+  const pickRef = /pick bin|ארקלי/i.test(String(description));
+  const km = PICKBIN_REF.match(/^data:image\/(png|jpeg|webp);base64,(.+)$/);
   const pm = TILTBIN_REF.match(/^data:image\/(png|jpeg|webp);base64,(.+)$/);
   const form = new FormData();
   form.append('model', MODEL);
-  if (refs.length || productRef) {
+  if (refs.length || productRef || pickRef) {
     // several input images: the view first, then the client files in order, then the product reference
     form.append('image[]', blob(m), stage === 'edit' ? `base.${ext(m)}` : `view.${ext(m)}`);
     refs.forEach((rm, i) => form.append('image[]', blob(rm), `reference-${i + 1}.${ext(rm)}`));
+    if (pickRef) form.append('image[]', blob(km), 'pick-bin-reference.webp');
     if (productRef) form.append('image[]', blob(pm), 'tilt-bin-reference.webp');
   } else {
     form.append('image', blob(m), `view.${ext(m)}`);
@@ -197,10 +203,10 @@ export default async function handler(req, res) {
   const mk = /^data:image\/png;base64,(.+)$/.exec(String(req.body?.mask || ''));
   if (mk) form.append('mask', new Blob([Buffer.from(mk[1], 'base64')], { type:'image/png' }), 'mask.png');
   const promptText = stage === 'edit'
-    ? editPrompt(String(description).slice(0, 4000), background, brief, labels, structure, !!mk, !!req.body?.itemsOnly)
-    : prompt(String(description).slice(0, 4000), background, lighting, brief, labels, structure, productRef, stage, !!req.body?.shadow);
+    ? editPrompt(String(description).slice(0, 4000), background, brief, labels, structure, !!mk, !!req.body?.itemsOnly, pickRef)
+    : prompt(String(description).slice(0, 4000), background, lighting, brief, labels, structure, productRef, stage, !!req.body?.shadow, pickRef);
   form.append('prompt', promptText);
-  const gImages = [[`image/${m[1]}`, m[2]], ...refs.map(rm => [`image/${rm[1]}`, rm[2]]), ...(productRef ? [[`image/${pm[1]}`, pm[2]]] : [])];
+  const gImages = [[`image/${m[1]}`, m[2]], ...refs.map(rm => [`image/${rm[1]}`, rm[2]]), ...(pickRef ? [[`image/${km[1]}`, km[2]]] : []), ...(productRef ? [[`image/${pm[1]}`, pm[2]]] : [])];
   // engine: 'gemini' (asked for) or 'auto-gemini' (the page's default for shots on steps: OpenAI when there is no Gemini key)
   const eng = String(req.body?.engine || '');
   const useGemini = (eng === 'gemini' || eng === 'auto-gemini') && background !== 'transparent' && !mk && (process.env.GEMINI_API_KEY || eng === 'gemini');
