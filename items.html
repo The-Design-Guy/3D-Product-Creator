@@ -2,6 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
+<script src="lang-lite.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>צילום מלאי – HISTORGIC</title>
@@ -252,7 +253,7 @@ async function expiredBox() {
   try { j = await (await fetch(`/api/invscan?a=ask&id=${SID}`, { method:'POST', headers:{ 'content-type':'application/json' }, body:'{}' })).json(); } catch {}
   if (j.wa) {
     const link = `${location.origin}/?extend=items.${SID}`;
-    const msg = `היי${j.by ? ' ' + j.by : ''}, הקישור לצילום המלאי פג תוקף. אפשר להאריך? לחיצה כאן מאריכה אותו:\n${link}`;
+    const msg = window.HG_EN ? `Hi${j.by ? ' ' + j.by : ''}, the inventory capture link has expired. Can it be extended? Tapping here extends it:\n${link}` : `היי${j.by ? ' ' + j.by : ''}, הקישור לצילום המלאי פג תוקף. אפשר להאריך? לחיצה כאן מאריכה אותו:\n${link}`;
     $('xpWa').href = `https://wa.me/${j.wa}?text=${encodeURIComponent(msg)}`; $('xpWa').hidden = false;
     $('xpTxt').textContent = 'לחצו לשלוח בקשה בוואטסאפ, וכשיאריכו – הדף ימשיך לבד. מה שכבר צילמתם נשמר.';
   } else $('xpTxt').textContent = 'בקשת הארכה נשלחה למי ששלח לכם את הקישור. אפשר גם לפנות אליו ישירות. מה שכבר צילמתם נשמר.';

@@ -2,6 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
+<script src="lang-lite.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="brand/favicon.svg" type="image/svg+xml">
 <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png"><link rel="alternate icon" href="favicon.ico" sizes="16x16 32x32"><link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
@@ -42,6 +43,7 @@
   .sum { display:flex; gap:10px; flex-wrap:wrap; margin:4px 0 8px; }
   ul { padding-inline-start:18px; margin:4px 0; } li { margin:3px 0; }
   small { color:var(--muted); }
+  html[dir=ltr] th, html[dir=ltr] td { text-align:left; } .bar .lab { flex:none; white-space:nowrap; margin-inline-end:6px; }
 </style>
 <script type="importmap">{ "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
