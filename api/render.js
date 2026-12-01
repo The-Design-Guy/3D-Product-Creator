@@ -214,7 +214,7 @@ export default async function handler(req, res) {
   form.append('background', background === 'transparent' ? 'transparent' : 'opaque');
   form.append('output_format', 'webp');          // smaller response than PNG, keeps transparency
   form.append('output_compression', '95');
-  form.append('quality', QUALITY);
+  form.append('quality', ['low', 'medium', 'high', 'xhigh', 'max'].includes(req.body?.quality) ? req.body.quality : QUALITY);   // the studio's economy tiles ask for medium
   form.append('size', size);
   form.append('input_fidelity', 'high');          // stay as close as possible to the input image (a model that does not know it: sent again without it)
 
