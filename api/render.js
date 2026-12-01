@@ -142,6 +142,10 @@ export default async function handler(req, res) {
   const txt = (k, n = 1500) => String(req.body?.[k] || '').replace(/[<>]/g, '').trim().slice(0, n);
   let contents = txt('contents'), bg = txt('backdrop'), extra = txt('extra', 3000);
   if (!contents && !bg && !extra) extra = txt('notes', 1200);               // older pages: free notes only
+  { const DOF = ['', 'DEPTH OF FIELD: slight – the front of the product is perfectly sharp; its farthest parts and anything behind it are only a little soft.',
+      'DEPTH OF FIELD: medium (about f/2.8) – focus on the front of the product; its back parts and the background are clearly soft, the front stays razor sharp.',
+      'DEPTH OF FIELD: very shallow (about f/1.4) – focus on the nearest front of the product; everything behind that plane is strongly blurred with a creamy bokeh.'][Math.max(0, Math.min(3, +req.body?.dof || 0))];
+    if (DOF) extra = (extra ? extra + ' ' : '') + DOF; }   // "עומק שדה" from the shot settings (none = nothing)
   // which part of the brief goes into which stage: the room in stage 1, the bin contents in stage 2, "extra" in both
   const useContents = stage !== 'base', useBg = stage !== 'edit';
   const brief = [
