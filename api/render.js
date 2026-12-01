@@ -130,6 +130,19 @@ function editPrompt(description, background, brief, labels, structure, masked, i
   ].filter(Boolean).join('\n');
 }
 
+// the studio's background photo: an approved product photo laid on a flat backdrop (a wall and a floor) – only the backdrop becomes real
+function bgPrompt(description, floor, wall, lighting) {
+  return [
+    'You receive ONE image: a catalogue photograph of a product laid over a flat studio backdrop – a wall at the back and a floor below it. EDIT it into ONE realistic studio product photograph.',
+    `Product: ${description}`,
+    'THE PRODUCT IS LOCKED: keep it EXACTLY as it is – the same position, size, shape, colours, every part, every bin and everything inside the bins. Do not redraw, move, resize, recolour or add anything to it.',
+    `The wall behind it: ${wall || 'a smooth painted plaster wall'}. The floor: ${floor || 'a plain light grey smooth floor'}.`,
+    'Make the wall and the floor real: the floor runs back in correct perspective for this camera and meets the wall in a straight horizontal line behind the product; the textures at a natural scale for the size of the product.',
+    'The product stands on the floor: add natural soft contact shadows under and around it, and a soft shadow on the wall if the light makes one; light the wall and the floor to match the light on the product.' + (lighting ? ` Light: ${lighting}` : ''),
+    'Nothing else in the picture: no props, no people, no text, no logos.',
+  ].join('\n');
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method not allowed' });
   if (!isAdmin(req)) return res.status(401).json({ error: 'נדרש מצב ניהול' });
@@ -189,7 +202,8 @@ export default async function handler(req, res) {
 
   // with tilt bins in the picture, a real catalogue photo of one unit goes last, as the construction reference
   const productRef = /\d+-bin/.test(structure) && /tilt-bin/i.test(String(description)) && stage !== 'edit';   // only with tilt-bin units really in the frame
-  const pickRef = /pick bin|ארקלי/i.test(String(description));
+  const studioBg = !!req.body?.studioBg;
+  const pickRef = !studioBg && /pick bin|ארקלי/i.test(String(description));
   const km = PICKBIN_REF.match(/^data:image\/(png|jpeg|webp);base64,(.+)$/);
   const pm = TILTBIN_REF.match(/^data:image\/(png|jpeg|webp);base64,(.+)$/);
   const form = new FormData();
@@ -206,7 +220,8 @@ export default async function handler(req, res) {
   // a mask (PNG, same size as the first image): only its transparent part may change – the rest of the photo stays pixel for pixel
   const mk = /^data:image\/png;base64,(.+)$/.exec(String(req.body?.mask || ''));
   if (mk) form.append('mask', new Blob([Buffer.from(mk[1], 'base64')], { type:'image/png' }), 'mask.png');
-  const promptText = stage === 'edit'
+  const promptText = studioBg ? bgPrompt(String(description).slice(0, 400), txt('floor', 300), txt('wall', 300), lighting)
+    : stage === 'edit'
     ? editPrompt(String(description).slice(0, 4000), background, brief, labels, structure, !!mk, !!req.body?.itemsOnly, pickRef)
     : prompt(String(description).slice(0, 4000), background, lighting, brief, labels, structure, productRef, stage, !!req.body?.shadow, pickRef);
   form.append('prompt', promptText);
