@@ -27,6 +27,9 @@ const clean = (d) => {
   const intro = (d && d.intro) || {};
   for (const [k, list] of Object.entries(intro)) if (Array.isArray(list)) { if (!out.intro) out.intro = {};
     out.intro[str(k, 20)] = list.filter(u => /^(https?:|\/)/.test(String(u || ''))).slice(0, 12).map(u => str(u, 600)); }
+  // the admin's own marking of the bins on an approved empty photo (from Illustrator): { <photo url>:[[x, y, x, y…], …] } in the photo's pixels
+  for (const [u, polys] of Object.entries((d && d.zones) || {})) if (/^(https?:|\/)/.test(u) && Array.isArray(polys)) { if (!out.zones) out.zones = {};
+    out.zones[str(u, 600)] = polys.slice(0, 400).filter(Array.isArray).map(p => p.slice(0, 120).map(n => Math.round((+n || 0) * 10) / 10)).filter(p => p.length >= 6); }
   return out;
 };
 
@@ -37,7 +40,7 @@ export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error:'method not allowed' });
     if (!isAdmin(req)) return res.status(401).json({ error:'נדרש מצב ניהול' });
     const doc = clean((req.body || {}).data), out = JSON.stringify(doc);
-    if (out.length > 200_000) return res.status(413).json({ error:'יותר מדי שינויים' });
+    if (out.length > 800_000) return res.status(413).json({ error:'יותר מדי שינויים' });
     await redis(['SET', KEY, out]);
     return res.status(200).json(doc);
   } catch (e) {
