@@ -11,12 +11,12 @@ async function dropImages(sc, keep = []) {
   if (!urls.length || (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID)) return;
   try { const { del } = await import('@vercel/blob'); await del(urls); } catch {}
 }
-const empty = () => ({ models: {}, scenes: {}, folders: [] });
+const empty = () => ({ models: {}, scenes: {}, folders: [], settings: {} });
 const TYPES = ['unit', 'stand', 'excl', 'part', 'quad', 'wall', 'tena', 'smart', 'tamb', 'mtamb', 'mdoor'];
 
 async function read() {
   const raw = await redis(['GET', KEY]);
-  try { const d = raw ? JSON.parse(raw) : empty(); d.models = d.models || {}; d.scenes = d.scenes || {}; d.folders = Array.isArray(d.folders) ? d.folders : []; return d; } catch { return empty(); }
+  try { const d = raw ? JSON.parse(raw) : empty(); d.models = d.models || {}; d.scenes = d.scenes || {}; d.folders = Array.isArray(d.folders) ? d.folders : []; d.settings = d.settings || {}; return d; } catch { return empty(); }
 }
 
 export default async function handler(req, res) {
@@ -63,6 +63,13 @@ export default async function handler(req, res) {
       if (nn !== n) { if (doc.scenes[nn]) await dropImages(doc.scenes[nn], [doc.scenes[n].base?.url, doc.scenes[n].final?.url]); doc.scenes[nn] = doc.scenes[n]; delete doc.scenes[n]; }
     }
     // folders of saved scenes: a name list; each scene keeps its folder's name (none = no folder)
+    // PHOTOSHOOT settings: products set up together (their settings, places, the steps) – saved and imported as one
+    else if (action === 'save-setting') {
+      if (!data || typeof data !== 'object' || !Array.isArray(data.items) || !data.items.length) return res.status(400).json({ error: 'missing data' });
+      const im = typeof data.img === 'string' && data.img.length < 60000 && /^data:image\/(jpeg|webp|png);base64,/.test(data.img) ? data.img : undefined;
+      doc.settings[n] = { ...data, img: im, updated: new Date().toISOString() }; if (!im) delete doc.settings[n].img;
+    }
+    else if (action === 'delete-setting') delete doc.settings[n];
     else if (action === 'folder-add') { if (!doc.folders.includes(n)) doc.folders.push(n); }
     else if (action === 'folder-rename') {
       const nn = clean(newName); if (!nn || !doc.folders.includes(n)) return res.status(400).json({ error: 'שם לא תקין' });
