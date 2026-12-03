@@ -66,7 +66,24 @@ const materials = (d) => 'Make the materials real: ' + [
 // chairs: the image model tends to tip the backrest forward over the seat
 const CHAIR = 'CHAIRS: every chair backrest rises from the BACK edge of the seat and leans slightly BACKWARDS, away from the seat (a normal relaxed recline); it never leans forward over the seat. Armrests sit at elbow height, about 20 cm above the seat, lower than the top of the backrest.';
 const pickRule = (d) => /pick bin|ארקלי/i.test(d) ? PICK_RULE : '';
-function prompt(description, background, lighting, brief, labels, structure, productRef, stage, shadow, pickRef, lockRef) {
+// PHOTOGRAPHIC STYLE (experimental): a layer added to the prompt – never a replacement. catalog = nothing added (the current result).
+// It changes only the character of the photograph: never the camera, composition, lens, geometry, contents or the products.
+const REALISM = {
+  professional: 'a professional architectural / industrial photograph of a real installation – natural, balanced but NOT uniform light, believable materials',
+  onsite: 'a natural on-site documentary photograph taken with the available light – moderate exposure and micro-contrast, the honest look of a real place, no advertising polish',
+};
+function realismLayer(style, transparent) {
+  if (!REALISM[style]) return '';
+  return [
+    `PHOTOGRAPHIC STYLE: ${REALISM[style]}. Render the supplied scene as an authentic photograph of the exact existing installation. Preserve the camera framing, perspective, product geometry, dimensions, quantities, bin counts, arrangement, door positions, contents and all architectural elements.`,
+    transparent ? 'Light the product as if it stood in a real room: one consistent directional key light with a gradual falloff from light to shade across each surface.'
+      : 'Use plausible directional lighting consistent with the windows and the light fixtures already in the scene (never invent a new light source): a gradual falloff from light to shade, deeper shade in corners and under shelves, realistic soft contact shadows where things meet the floor and each other.',
+    'Materials: a subtle real microtexture – the fine orange-peel of powder-coated steel, the grain of brushed aluminium, clear plastic with plausible reflections and refraction' + (transparent ? '' : ', walls and floor with their natural fine roughness') + '. Keep every product colour and RAL exactly; no rust, dirt, scratches or wear on the products.',
+    'Optics: natural photographic exposure, natural white balance, restrained contrast, realistic optical sharpness (depth of field only as the camera allows). Avoid synthetic CGI gloss, excessive HDR, halos, bloom, vignetting, aggressive sharpening, cinematic grading and exaggerated depth of field.',
+    'Do not add, remove, relocate, resize or redesign any object – no furniture, openings, people or equipment that are not already there. Photographic realism must never override product fidelity.',
+  ].join('\n');
+}
+function prompt(description, background, lighting, brief, labels, structure, productRef, stage, shadow, pickRef, lockRef, style = '') {
   const n = 1 + labels.length + (productRef ? 1 : 0) + (pickRef ? 1 : 0) + (lockRef ? 1 : 0);
   return [
     `You receive ${n} image${n > 1 ? 's' : ''}. The FIRST image is the 3D viewport render of the product: turn it into a photorealistic photograph of the exact same object.`,
@@ -86,6 +103,7 @@ function prompt(description, background, lighting, brief, labels, structure, pro
       : 'Do not add extra objects.',
     stage === 'base' ? 'All bins stay EMPTY in this image: nothing inside any bin.' : '',
     brief && background === 'transparent' ? 'The background must stay fully transparent: ignore any background request, apply only what concerns the bin contents.' : '',
+    realismLayer(style, background === 'transparent'),                 // the photographic style layer (experimental) – before the locks, so they win
     // the structure lock comes AFTER the brief on purpose: the last instructions weigh the most
     'STRUCTURE LOCK – this overrides everything above, including the client brief:',
     pickRule(description),
@@ -101,7 +119,7 @@ function prompt(description, background, lighting, brief, labels, structure, pro
         : 'Isolated product with a fully transparent background, no floor and no shadow outside the object.')
       : /BACKGROUND/.test(brief) ? 'Build the background and surroundings as the brief describes, around the product exactly where it stands, with natural contact shadows.'
       : 'Seamless light grey-white studio background with a soft natural contact shadow under the product.',
-    `Lighting: ${lighting || 'soft, even professional catalogue lighting.'}`,
+    `Lighting: ${lighting || (REALISM[style] ? 'natural directional light consistent with the scene, not uniform.' : 'soft, even professional catalogue lighting.')}`,
   ].filter(Boolean).join('\n');
 }
 
@@ -154,6 +172,7 @@ export default async function handler(req, res) {
   const lighting = String(req.body?.lighting || '').slice(0, 300);
   // stage: 'base' = photo from the 3D view with the room but EMPTY bins, 'edit' = the approved base gets the bin contents, none = one stage
   const stage = ['base', 'edit'].includes(req.body?.stage) ? req.body.stage : '';
+  const style = REALISM[req.body?.style] ? req.body.style : '';             // '' = catalog (as before)
   const txt = (k, n = 1500) => String(req.body?.[k] || '').replace(/[<>]/g, '').trim().slice(0, n);
   let contents = txt('contents'), bg = txt('backdrop'), extra = txt('extra', 3000);
   if (!contents && !bg && !extra) extra = txt('notes', 1200);               // older pages: free notes only
@@ -228,7 +247,7 @@ export default async function handler(req, res) {
   const promptText = studioBg ? bgPrompt(String(description).slice(0, 400), txt('floor', 300), txt('wall', 300), lighting)
     : stage === 'edit'
     ? editPrompt(String(description).slice(0, 4000), background, brief, labels, structure, !!mk, !!req.body?.itemsOnly, pickRef)
-    : prompt(String(description).slice(0, 4000), background, lighting, brief, labels, structure, productRef, stage, !!req.body?.shadow, pickRef, lockRef);
+    : prompt(String(description).slice(0, 4000), background, lighting, brief, labels, structure, productRef, stage, !!req.body?.shadow, pickRef, lockRef, style);
   form.append('prompt', promptText);
   const gImages = [[`image/${m[1]}`, m[2]], ...refs.map(rm => [`image/${rm[1]}`, rm[2]]), ...(pickRef ? [[`image/${km[1]}`, km[2]]] : []), ...(productRef ? [[`image/${pm[1]}`, pm[2]]] : []), ...(lockRef ? [[`image/${lm[1]}`, lm[2]]] : [])];
   // engine: 'gemini' (asked for) or 'auto-gemini' (the page's default for shots on steps: OpenAI when there is no Gemini key)
@@ -275,7 +294,7 @@ export default async function handler(req, res) {
       try { const mm = /^data:(image\/[a-z]+);base64,(.+)$/.exec(out); const { put } = await import('@vercel/blob');
         const b = await put(`scenes/render-${Date.now()}.${mm[1].split('/')[1]}`, Buffer.from(mm[2], 'base64'), { access:'public', contentType:mm[1], addRandomSuffix:true }); outImg = b.url; } catch (e) {}
     }
-    return res.status(200).json({ image:outImg, check, engine: useGemini ? 'gemini' : 'openai' });
+    return res.status(200).json({ image:outImg, check, engine: useGemini ? 'gemini' : 'openai', style:style || 'catalog', prompt:promptText, ms:Date.now() - t0, model:useGemini ? 'gemini' : MODEL, quality:req.body?.quality || QUALITY });
   } catch (e) {
     return res.status(500).json({ error: e.message });
   }
