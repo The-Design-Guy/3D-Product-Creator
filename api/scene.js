@@ -127,7 +127,7 @@ export default async function handler(req, res) {
         depth_cm:nul({ type:'integer', enum:[50, 60, 80] }), height_cm:nul({ type:'integer', enum:[200, 250] }),
         levels:nul({ type:'integer', description:'number of shelf levels (default 4), spread evenly' }),
         back_to_back:nul({ type:'boolean', description:'a second identical run back to back behind it (double depth) – very common' }),
-        corner:nul({ type:'string', enum:['none', 'left', 'right'], description:'a second run turning 90° toward the front at that end (L shape); its bays = the first bay' }) } }),
+        corner:nul({ type:'string', enum:['none', 'left', 'right', 'both'], description:'a second run turning 90° toward the front at that end (L shape); both = one at each end (U shape, "ח"); its bays = the first bay' }) } }),
       lafortezza:nul({ type:'object', additionalProperties:false, required:['bays_cm', 'depth_cm', 'height_cm', 'shelves', 'arc_mode'], description:'lf (LA FORTEZZA) only', properties:{
         bays_cm:{ type:'array', items:{ type:'integer', enum:[97, 117] }, description:'the bays of the row, left to right (shelf width); [] = keep' },
         depth_cm:nul({ type:'integer', enum:[30, 40, 50, 60] }), height_cm:nul({ type:'integer', enum:[200, 225, 250] }),
