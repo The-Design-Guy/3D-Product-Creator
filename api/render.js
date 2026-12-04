@@ -1,6 +1,7 @@
 import { TILTBIN_REF } from './_tiltbin_ref.js';
 import { PICKBIN_REF } from './_pickbin_ref.js';
 import { LOCKER2_REF } from './_locker2_ref.js';
+import { TRAYPULL_REF } from './_traypull_ref.js';
 // Realistic product photo from the current 3D view, via the OpenAI Images "edits" endpoint.
 // Admin only (it spends API credit). The key never leaves the server.
 import { isAdmin } from './_auth.js';
@@ -83,11 +84,12 @@ function realismLayer(style, transparent) {
     'Do not add, remove, relocate, resize or redesign any object – no furniture, openings, people or equipment that are not already there. Photographic realism must never override product fidelity.',
   ].join('\n');
 }
-function prompt(description, background, lighting, brief, labels, structure, productRef, stage, shadow, pickRef, lockRef, style = '') {
-  const n = 1 + labels.length + (productRef ? 1 : 0) + (pickRef ? 1 : 0) + (lockRef ? 1 : 0);
+function prompt(description, background, lighting, brief, labels, structure, productRef, stage, shadow, pickRef, lockRef, style = '', trayRef = false) {
+  const n = 1 + labels.length + (trayRef ? 1 : 0) + (productRef ? 1 : 0) + (pickRef ? 1 : 0) + (lockRef ? 1 : 0);
   return [
     `You receive ${n} image${n > 1 ? 's' : ''}. The FIRST image is the 3D viewport render of the product: turn it into a photorealistic photograph of the exact same object.`,
     labels.length ? `Reference images: ${refLines(labels)}. Use each one ONLY for what it is labelled; never copy a product, shelf or storage unit from a reference image.` : '',
+    trayRef ? `IMAGE ${2 + labels.length} is a product photo of the REAL aluminium pull of the ISO trays (close-up of one tray corner). Every ISO tray in the result that has a pull carries EXACTLY this profile along its whole front edge: a slim satin-anodised aluminium extrusion clipped over the tray's front rim, a narrow flat top, a gently rounded face bowing outward and a small lip along its bottom edge, the end of the profile cut square; it is thin and close to the tray – not a round bar, not a tube, not a chunky moulded handle, not a plastic edge. Use this image ONLY for the pull (and the tray rim it sits on) – never copy its tray size, its dividers, its colour of plastic or its background.` : '',
     pickRef ? `The ${productRef ? 'SECOND-TO-LAST' : 'LAST'} image is a photo of real MEDIKUP pick bins (ארקליות) on shelving: every pick bin in the result has exactly this solid, opaque royal-blue plastic, this colour and this sheen – never clear, never grey. Use it ONLY for the pick bins; never copy the shelving, their number or their layout from it.` : '',
     productRef ? `The LAST image is an official catalogue photo of ONE real tilt-bin unit (a 5-bin unit). Use it ONLY as the construction and material reference for every tilt-bin unit in the result: the light grey housing with flat, solid side walls that run the full depth of the unit, its rounded edges, the clear angled bin fronts with their label window, and exactly how each clear bin sits INSIDE the housing between the side walls – a bin never sticks out past the side walls and its clear sides are hidden by the housing, only the clear front shows. Do NOT copy its number of bins, its size, angle or position: the units, their sizes and the number of bins come ONLY from the FIRST image.` : '',
     lockRef ? 'The LAST image is a photo of the real MEDIKUP 2-door single-column locker. Use it ONLY for its materials, colours and door details: the light grey powder-coated steel body, the medium-blue doors, the cream recessed handle, the small key lock, the pressed label holder and the horizontal louvres. Its size, its proportions (309 mm wide, 450 mm deep, 1950 mm high) and the number of doors come from the FIRST image and the description – exactly two doors one above the other, never more columns or doors. Never copy any text, logo or drawing from it.' : '',
@@ -226,15 +228,18 @@ export default async function handler(req, res) {
   const studioBg = !!req.body?.studioBg;
   const pickRef = !studioBg && /pick bin|ארקלי/i.test(String(description));
   const lockRef = !studioBg && stage !== 'edit' && !productRef && !pickRef && /single-column locker|2-door locker/i.test(String(description));   // the real 2-door locker, last (only when no other product reference is sent)
+  const trayRef = stage !== 'edit' && /ISO tray/i.test(String(structure) + String(description)) && /aluminium pull/i.test(String(description));   // the real tray pull, right after the client's references
+  const tm = TRAYPULL_REF.match(/^data:image\/(png|jpeg|webp);base64,(.+)$/);
   const lm = LOCKER2_REF.match(/^data:image\/(png|jpeg|webp);base64,(.+)$/);
   const km = PICKBIN_REF.match(/^data:image\/(png|jpeg|webp);base64,(.+)$/);
   const pm = TILTBIN_REF.match(/^data:image\/(png|jpeg|webp);base64,(.+)$/);
   const form = new FormData();
   form.append('model', MODEL);
-  if (refs.length || productRef || pickRef || lockRef) {
+  if (refs.length || productRef || pickRef || lockRef || trayRef) {
     // several input images: the view first, then the client files in order, then the product reference
     form.append('image[]', blob(m), stage === 'edit' ? `base.${ext(m)}` : `view.${ext(m)}`);
     refs.forEach((rm, i) => form.append('image[]', blob(rm), `reference-${i + 1}.${ext(rm)}`));
+    if (trayRef) form.append('image[]', blob(tm), 'tray-pull-reference.webp');
     if (pickRef) form.append('image[]', blob(km), 'pick-bin-reference.webp');
     if (productRef) form.append('image[]', blob(pm), 'tilt-bin-reference.webp');
     if (lockRef) form.append('image[]', blob(lm), 'locker-2-door-reference.webp');
@@ -247,9 +252,9 @@ export default async function handler(req, res) {
   const promptText = studioBg ? bgPrompt(String(description).slice(0, 400), txt('floor', 300), txt('wall', 300), lighting)
     : stage === 'edit'
     ? editPrompt(String(description).slice(0, 4000), background, brief, labels, structure, !!mk, !!req.body?.itemsOnly, pickRef)
-    : prompt(String(description).slice(0, 4000), background, lighting, brief, labels, structure, productRef, stage, !!req.body?.shadow, pickRef, lockRef, style);
+    : prompt(String(description).slice(0, 4000), background, lighting, brief, labels, structure, productRef, stage, !!req.body?.shadow, pickRef, lockRef, style, trayRef);
   form.append('prompt', promptText);
-  const gImages = [[`image/${m[1]}`, m[2]], ...refs.map(rm => [`image/${rm[1]}`, rm[2]]), ...(pickRef ? [[`image/${km[1]}`, km[2]]] : []), ...(productRef ? [[`image/${pm[1]}`, pm[2]]] : []), ...(lockRef ? [[`image/${lm[1]}`, lm[2]]] : [])];
+  const gImages = [[`image/${m[1]}`, m[2]], ...refs.map(rm => [`image/${rm[1]}`, rm[2]]), ...(trayRef ? [[`image/${tm[1]}`, tm[2]]] : []), ...(pickRef ? [[`image/${km[1]}`, km[2]]] : []), ...(productRef ? [[`image/${pm[1]}`, pm[2]]] : []), ...(lockRef ? [[`image/${lm[1]}`, lm[2]]] : [])];
   // engine: 'gemini' (asked for) or 'auto-gemini' (the page's default for shots on steps: OpenAI when there is no Gemini key)
   const eng = String(req.body?.engine || '');
   const useGemini = (eng === 'gemini' || eng === 'auto-gemini') && background !== 'transparent' && !mk && (process.env.GEMINI_API_KEY || eng === 'gemini');
