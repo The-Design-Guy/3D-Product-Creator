@@ -66,6 +66,8 @@ const materials = (d) => 'Make the materials real: ' + [
   'brushed metal where there is metal'].filter(Boolean).join(', ') + '.';
 // chairs: the image model tends to tip the backrest forward over the seat
 const CHAIR = 'CHAIRS: every chair backrest rises from the BACK edge of the seat and leans slightly BACKWARDS, away from the seat (a normal relaxed recline); it never leans forward over the seat. Armrests sit at elbow height, about 20 cm above the seat, lower than the top of the backrest.';
+// one single tray / basket is the subject: from the tray list (scene, PHOTOSHOOT, studio) or, without one, from the product text
+const oneTray = (structure, description) => /ONE single ISO tray/.test(String(structure)) || (!/ISO TRAYS/.test(String(structure)) && /^\s*One single ISO/i.test(String(description)));
 const pickRule = (d) => /pick bin|ארקלי/i.test(d) ? PICK_RULE : '';
 // PHOTOGRAPHIC STYLE (experimental): a layer added to the prompt – never a replacement. catalog = nothing added (the current result).
 // It changes only the character of the photograph: never the camera, composition, lens, geometry, contents or the products.
@@ -95,7 +97,7 @@ function prompt(description, background, lighting, brief, labels, structure, pro
     productRef ? `The LAST image is an official catalogue photo of ONE real tilt-bin unit (a 5-bin unit). Use it ONLY as the construction and material reference for every tilt-bin unit in the result: the light grey housing with flat, solid side walls that run the full depth of the unit, its rounded edges, the clear angled bin fronts with their label window, and exactly how each clear bin sits INSIDE the housing between the side walls – a bin never sticks out past the side walls and its clear sides are hidden by the housing, only the clear front shows. Do NOT copy its number of bins, its size, angle or position: the units, their sizes and the number of bins come ONLY from the FIRST image.` : '',
     lockRef ? 'The LAST image is a photo of the real MEDIKUP 2-door single-column locker. Use it ONLY for its materials, colours and door details: the light grey powder-coated steel body, the medium-blue doors, the cream recessed handle, the small key lock, the pressed label holder and the horizontal louvres. Its size, its proportions (309 mm wide, 450 mm deep, 1950 mm high) and the number of doors come from the FIRST image and the description – exactly two doors one above the other, never more columns or doors. Never copy any text, logo or drawing from it.' : '',
     `Product: ${description}`,
-    /ONE single ISO tray/.test(String(structure)) ? 'ONE SINGLE TRAY OR BASKET – it is the whole subject, so it must be FAITHFUL TO THE 3D VIEW in every detail: its exact outline and taper, its height and proportions, the rim and flange, the ribs and the stiffening grooves on its walls, a basket\'s slots exactly where and as many as the 3D view shows them, the dividers if any, and – when the 3D view shows one – the aluminium pull exactly as in the reference photos (no pull where the 3D view has none). Nothing is simplified, added, reshaped or idealised; photographic realism never overrides this.' : '',
+    oneTray(structure, description) ? 'ONE SINGLE TRAY OR BASKET – it is the whole subject, so it must be FAITHFUL TO THE 3D VIEW in every detail: its exact outline and taper, its height and proportions, the rim and flange, the ribs and the stiffening grooves on its walls, a basket\'s slots exactly where and as many as the 3D view shows them, the dividers if any, and – when the 3D view shows one – the aluminium pull exactly as in the reference photos (no pull where the 3D view has none). Nothing is simplified, added, reshaped or idealised; photographic realism never overrides this.' : '',
     /ISO TRAYS/.test(String(structure)) ? 'TRAY SHAPE – follow the FIRST image exactly: every ISO tray, open or closed, has the shape the 3D view gives it. Its walls taper: seen from the side a tray is a TRAPEZOID – the bottom is a little shorter than the top rim – and the front and back walls lean the same way; an open drawer shows that taper clearly. Never square the tray off into a box, never stretch, enlarge or skew it: its width, depth, height and taper match the closed trays in its column.' : '',
     /tilt-bin/i.test(description) ? HOLES : '',
     /chair/i.test(description) ? CHAIR : '',
@@ -136,7 +138,7 @@ function editPrompt(description, background, brief, labels, structure, masked, i
     labels.length ? `Reference images: ${refLines(labels)}. Use each one ONLY for what it is labelled; never copy a product, shelf or storage unit from a reference image.` : '',
     pickRef ? 'The LAST image is a photo of real MEDIKUP pick bins (ארקליות): every pick bin keeps exactly this solid, opaque royal-blue plastic – never clear, never grey. Use it ONLY for the colour and material of the pick bins.' : '',
     `Product: ${description}`,
-    /ONE single ISO tray/.test(String(structure)) ? 'THE SINGLE TRAY OR BASKET stays exactly as in the FIRST image – its outline, taper, ribs, slots, dividers and pull unchanged; only the items are added inside it.' : '',
+    oneTray(structure, description) ? 'THE SINGLE TRAY OR BASKET stays exactly as in the FIRST image – its outline, taper, ribs, slots, dividers and pull unchanged; only the items are added inside it.' : '',
     /ISO TRAYS/.test(String(structure)) ? 'TRAYS: every tray – open or closed – keeps EXACTLY the shape, size, angle and taper it has in the FIRST image (seen from the side a trapezoid, the bottom a little shorter than the top). Putting items into a tray never reshapes, enlarges, straightens or moves it; the items sit inside its walls, below or at its rim.' : '',
     /tilt-bin/i.test(description) ? HOLES : '',
     /chair/i.test(description) ? CHAIR : '',
@@ -234,7 +236,7 @@ export default async function handler(req, res) {
   const pickRef = !studioBg && /pick bin|ארקלי/i.test(String(description));
   const lockRef = !studioBg && stage !== 'edit' && !productRef && !pickRef && /single-column locker|2-door locker/i.test(String(description));   // the real 2-door locker, last (only when no other product reference is sent)
   const trayRef = stage !== 'edit' && /ISO tray/i.test(String(structure) + String(description)) && /aluminium pull/i.test(String(description));   // the real tray pull, right after the client's references
-  const traySide = trayRef && (/ONE single ISO tray/.test(String(structure)) || !!req.body?.trayClose);   // a single tray, or a pull big in the frame: the end-on photo of the profile too   // a single tray (a close view): the end-on photo of the profile too
+  const traySide = trayRef && (oneTray(structure, description) || !!req.body?.trayClose);   // a single tray, or a pull big in the frame: the end-on photo of the profile too   // a single tray (a close view): the end-on photo of the profile too
   const sm2 = TRAYPULL_SIDE_REF.match(/^data:image\/(png|jpeg|webp);base64,(.+)$/);
   const tm = TRAYPULL_REF.match(/^data:image\/(png|jpeg|webp);base64,(.+)$/);
   const lm = LOCKER2_REF.match(/^data:image\/(png|jpeg|webp);base64,(.+)$/);
