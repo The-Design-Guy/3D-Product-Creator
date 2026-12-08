@@ -273,7 +273,7 @@ export default async function handler(req, res) {
     : stage === 'edit'
     ? editPrompt(String(description).slice(0, 4000), background, brief, labels, structure, !!mk, !!req.body?.itemsOnly, pickRef, trayRef)
     : prompt(String(description).slice(0, 4000), background, lighting, brief, labels, structure, productRef, stage, !!req.body?.shadow, pickRef, lockRef, style, trayRef, traySide, trayLbl, trayRef && pullMaster, trayRef && pullClose);
-  form.append('prompt', promptText);
+  form.append('prompt', promptText + (mk && stage !== 'edit' && req.body?.pullLocked ? '\n\nThe ALUMINIUM PULL (and its label) is LOCKED by the mask: those pixels stay exactly as in the first image – light, render and blend everything else around them so the pull sits naturally in the photo, with matching light and no visible seam.' : ''));
   const gImages = [[`image/${m[1]}`, m[2]], ...refs.map(rm => [`image/${rm[1]}`, rm[2]]), ...(trayRef ? [[`image/${tm[1]}`, tm[2]]] : []), ...(traySide ? [[`image/${sm2[1]}`, sm2[2]]] : []), ...(trayRef && pullClose ? [[`image/${pcm[1]}`, pcm[2]]] : []), ...(trayRef && pullMaster ? [[`image/${pmm[1]}`, pmm[2]]] : []), ...(pickRef ? [[`image/${km[1]}`, km[2]]] : []), ...(productRef ? [[`image/${pm[1]}`, pm[2]]] : []), ...(lockRef ? [[`image/${lm[1]}`, lm[2]]] : [])];
   // engine: 'gemini' (asked for) or 'auto-gemini' (the page's default for shots on steps: OpenAI when there is no Gemini key)
   const eng = String(req.body?.engine || '');
