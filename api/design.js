@@ -135,6 +135,18 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error:'method not allowed' });
   if (!isAdmin(req)) return res.status(401).json({ error:'נדרש מצב ניהול' });
   if (!process.env.OPENAI_API_KEY) return res.status(500).json({ error:'OPENAI_API_KEY is not set' });
+  if (req.body?.action === 'vname') {             // THE STUDIO: a short name for a new version of a product, from what was changed (Royi 9.12)
+    const prod = String(req.body.product || '').slice(0, 200), base = String(req.body.base || '').slice(0, 200), prev = String(req.body.prev || '').slice(0, 120), changes = Array.isArray(req.body.changes) ? req.body.changes.slice(0, 30) : [], existing = Array.isArray(req.body.existing) ? req.body.existing.slice(0, 80).map(String) : [];
+    try {
+      const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST', headers:{ Authorization:`Bearer ${process.env.OPENAI_API_KEY}`, 'content-type':'application/json' },
+        body:JSON.stringify({ model:TEXT_MODEL, temperature:0.3, response_format:{ type:'json_schema', json_schema:{ name:'vname', strict:true, schema:{ type:'object', additionalProperties:false, required:['name'], properties:{ name:{ type:'string' } } } } },
+          messages:[{ role:'system', content:'You name a new VERSION of a product photo in a product-photo studio, in Hebrew. You get the product, the list of setting changes (key, before, after; _cam = the camera angle was turned, _opn = drawers / cells pulled out by index, lbl = labels mode none/blank/text/barcode, div / dl / dt = dividers, color / tmat = colour or material, cols = columns, up = open shelves above, tw = trolley walls, mob = casters) and the names that already exist. Understand what the person was trying to show and answer ONE short natural Hebrew name, 2–5 words, like a catalogue caption: "מגירה פתוחה עם מחיצות", "זווית צד", "עם תוויות ברקוד", "3 טורים על גלגלים". No product name, no quotes, no punctuation at the end. It must differ from every existing name. You also get base = the name of the version that was edited and prev = its extra-version name if it was one already: the new name CONTINUES it – the previous name plus the change (prev "מגירה פתוחה" + labels barcode → "מגירה פתוחה · תוויות ברקוד"; no prev → just the change, the base name is shown before it anyway).' },
+            { role:'user', content:JSON.stringify({ product:prod, base, prev, changes, existing }) }] }) });
+      const j = await r.json(); if (!r.ok) return res.status(502).json({ error:(j.error && j.error.message) || 'OpenAI error' });
+      const name = String(JSON.parse(j.choices[0].message.content).name || '').replace(/[–¦"]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+      return res.status(200).json({ name });
+    } catch (e) { return res.status(500).json({ error:e.message }); }
+  }
   const text = String(req.body?.text || '').slice(0, 4000);
   if (!text.trim()) return res.status(400).json({ error:'אין טקסט לפרש' });
   const room = req.body?.room || {};
