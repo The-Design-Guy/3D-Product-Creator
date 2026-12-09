@@ -31,7 +31,7 @@ PRODUCTS (type – Hebrew name – footprint W x D cm, height – what it is goo
 - lock – "לוקר 6 דלתות" – staff locker 90 x 45 x 195, 6 lockable doors – changing rooms, staff areas of plants / clinics / warehouses (wall_storage along a wall, usually 2–6 side by side).
 - arc – "ארקליות" – single open pick bins (not a floor product – leave them for cabinets).
 - unit – a single tilt-bin unit (not a floor product).
-- furn – generic furniture / props: furn_kind station (computer workstation: desk + pedestal + monitor + office chair, desk 160 or 120 wide, 128 deep with the chair), desk (120 / 150 / 160 / 200 wide), chair (a normal office chair), plant. For a workbench use wb (the real product), never furn.
+- furn – generic furniture / props: furn_kind kit = a small kitchenette for the staff; station (computer workstation: desk + pedestal + monitor + office chair, desk 160 or 120 wide, 128 deep with the chair), desk (120 / 150 / 160 / 200 wide), chair (a normal office chair), plant. For a workbench use wb (the real product), never furn.
 
 TYPICAL SPACES (pick products that fit; the user's words always win):
 - electronics / assembly hall: workstations (furn station) in rows divided by part (cols 3 or 4) with comp of small bins (#4, #5, #6, #9), excl carts next to the stations, tech cabinets (variant 4 or 2) and mdoor / mtamb with pick bins along a wall, a few wb workbenches (variant 2 or 3), lockers for the staff.
@@ -47,6 +47,9 @@ LAYOUT RULES (the engine applies them; plan with them in mind):
 - Cabinets, racks, benches and workstation rows go against walls (back to the wall). Gondolas / stands / quads / back-to-back workstation islands go in the free middle.
 - A workstation row: desks side by side along the wall with a partition between every two desks (partition.ends true = also one at each end of the row).
 - room.obstacles: columns, pipes and gypsum walls (boxes in cm from the left / back wall). Nothing may stand on them; the engine routes around them. Take them into account when choosing zones and counts (a column in the middle splits the free floor). A gypsum wall with to_build true is a NEW wall built for the storage: cabinets and racks may stand against both of its faces – use wall "gypsum" for a zone that goes on it. One with removable true may be mentioned in notes as an option to remove if it blocks a better layout. A tap (water_point) is an opportunity: keep its wall area reachable, and mention in notes that a profile system with a sink (3 cm profiles) could go there – that product is not in the catalogue yet.
+- CLEARANCE around tilt bins (Royi 9.12): EXCLUSIVE partitions (part) and carts (excl) are never touching a desk – the engine keeps ~30 cm free beside every partition and around every cart, so every bin can be pulled out and a cart can be moved without hitting anything. Plan the counts with this space in mind.
+- REAL-LIFE DETAILS (Royi 9.12): every space gets the few details a real one always has – an electrical panel (details: elec) and a fire extinguisher (details: fire); a staff space (assembly hall, workshop, clinic, office-like area, changing room) also gets a small kitchenette (a wall_storage zone of ONE furn kit) and a second single door to the toilets / staff room on a side or back wall (in openings, besides the entrance). A large hall (≥ 150 m²) also gets sprinkler pipes under the ceiling (details: sprinkler); a factory / plant / production / industrial hall also gets air-conditioning ducts under the ceiling (details: hvac). Nothing else is invented.
+- ONLY what belongs: never add equipment that does not fit the kind of space (no forklift / pallets / warehouse gear in a changing room, office, clinic or assembly room; no machines in a clinic). Few, relevant products – a real, usable room, not a showroom of the catalogue.
 - Do not overfill: leave the room usable. If the user gives counts, use them; otherwise choose sensible counts for the room size (e.g. 10 x 10 m assembly hall → ~6–10 stations, 2–4 tall cabinets, 2–4 carts).
 `;
 
@@ -68,7 +71,7 @@ export function planSchema() {
       bin_layout:nul({ type:'string', enum:['mixed', 'full'], description:'mtamb / mdoor with pick bins on the shelves' }),
       tech_variant:nul({ type:'integer', enum:[1, 2, 3, 4] }),
       door_acc:nul({ type:'string', enum:['tools', 'bins', 'both', 'none'] }),
-      furn_kind:nul({ type:'string', enum:['station', 'desk', 'chair', 'plant'] }),
+      furn_kind:nul({ type:'string', enum:['station', 'desk', 'chair', 'plant', 'kit'], description:'kit = a small kitchenette (counter, sink, fridge) – staff spaces' }),
       width_cm:nul({ type:'integer', enum:[120, 150, 160, 200], description:'furn: desk 120 / 150 / 160 / 200, station 120 or 160' }),
       wb_variant:nul({ type:'integer', enum:[1, 2, 3] }),
       wb_tools:nul({ type:'boolean' }),
@@ -109,7 +112,7 @@ export function planSchema() {
       contents:nul({ type:'string', description:'what is in the bins of this zone, for the realistic render (in the user\'s words or fitting the kind of space)' }),
       labels:nul({ type:'string', enum:['none', 'blank', 'text'], description:'paper labels on the bin / drawer fronts of this zone\'s products: text = written labels (they show the inventory that belongs there, else the contents), blank = plain white, none / null = no labels. Use text when the user asks for labels with writing or an organised / labelled store, blank for plain labels.' }),
     } };
-  const schema = { type:'object', additionalProperties:false, required:['understood', 'room', 'openings', 'clear_scene', 'zones', 'notes'],
+  const schema = { type:'object', additionalProperties:false, required:['understood', 'room', 'openings', 'clear_scene', 'zones', 'details', 'notes'],
     properties:{
       understood:{ type:'string', description:'one or two short sentences in the language of the request: what you are going to build' },
       room:nul({ type:'object', additionalProperties:false, required:['width_m', 'depth_m', 'back', 'left', 'right', 'front'], properties:{
@@ -121,6 +124,8 @@ export function planSchema() {
           wall:{ type:'string', enum:['back', 'left', 'right', 'front'] }, width_cm:nul({ type:'number' }), offset_cm:nul({ type:'number', description:'from the left wall (back / front) or the back wall (sides); null = middle' }) } } }),
       clear_scene:{ type:'boolean', description:'true when the request is a new space ("תיצור לי מרחב…"): every product not in a zone is removed' },
       zones:{ type:'array', items:zone, description:'the FULL list of zones after this request (keep the existing ones that the request does not change)' },
+      details:nul({ type:'array', description:'the real-life details of the room (electrical panel, fire extinguisher, sprinkler pipes, AC ducts) – a new space: always elec + fire, more by its kind; null keeps the current ones',
+        items:{ type:'object', additionalProperties:false, required:['kind', 'wall'], properties:{ kind:{ type:'string', enum:['elec', 'fire', 'sprinkler', 'hvac'] }, wall:nul({ type:'string', enum:['back', 'left', 'right', 'front'] }) } } }),
       notes:{ type:'string', description:'short design notes for the user in the language of the request (why this layout); can be empty' },
     } };
 
