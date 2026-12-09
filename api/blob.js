@@ -4,10 +4,12 @@
 import { isAdmin } from './_auth.js';
 
 export const config = { maxDuration: 60 };
-const TYPES = { 'image/webp':'webp', 'image/png':'png', 'image/jpeg':'jpg' };
+const TYPES = { 'image/webp':'webp', 'image/png':'png', 'image/jpeg':'jpg', 'application/json':'json' };   // json: the scene a photo was made in (kind=scene)
 
 async function rawBody(req) {
   if (Buffer.isBuffer(req.body)) return req.body;
+  if (req.body && typeof req.body === 'object') return Buffer.from(JSON.stringify(req.body));   // Vercel already parsed a JSON body
+  if (typeof req.body === 'string') return Buffer.from(req.body);
   const chunks = []; for await (const c of req) chunks.push(c); return Buffer.concat(chunks);
 }
 
@@ -17,6 +19,7 @@ export default async function handler(req, res) {
   if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID) return res.status(501).json({ error: 'לא חובר אחסון תמונות (Vercel Blob) – ראו README' });
   const type = String(req.headers['content-type'] || '').split(';')[0];
   if (!TYPES[type]) return res.status(400).json({ error: 'רק WebP, PNG או JPG' });
+  if (type === 'application/json' && String(req.query?.kind || '') !== 'scene') return res.status(400).json({ error: 'json – only a scene' });
   try {
     const buf = await rawBody(req);
     if (!buf.length || buf.length > 4_300_000) return res.status(413).json({ error: 'התמונה גדולה מדי' });
