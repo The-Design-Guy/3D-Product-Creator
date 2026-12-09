@@ -30,6 +30,8 @@ const clean = (d) => {
   // the admin's own marking of the bins on an approved empty photo (from Illustrator): { <photo url>:[[x, y, x, y…], …] } in the photo's pixels
   for (const [u, polys] of Object.entries((d && d.zones) || {})) if (/^(https?:|\/)/.test(u) && Array.isArray(polys)) { if (!out.zones) out.zones = {};
     out.zones[str(u, 600)] = polys.slice(0, 400).filter(Array.isArray).map(p => p.slice(0, 120).map(n => Math.round((+n || 0) * 10) / 10)).filter(p => p.length >= 6); }
+  // the studio's versions that are not rendered nor shown (Royi 9.12): their ids ("<version name>" or "<name> – <extra tag>")
+  { const vd = [...new Set(((d && d.vdel) || []).map(v => str(v, 240)).filter(Boolean))].slice(0, 3000); if (vd.length) out.vdel = vd; }
   return out;
 };
 
