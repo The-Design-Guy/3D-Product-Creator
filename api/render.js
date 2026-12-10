@@ -45,6 +45,7 @@ const REF_TEXT = {
   room:'a reference photo of the ROOM / SPACE for the background (copy the space, not any storage in it)',
   client:'a client reference file',
   looks:'a FINISHES SHEET of this room: labelled tiles showing the real floor, the wall finishes, the exact style of each door, window and fixed element (cabinets, pipes, columns, radiators, taps, steps) and a real photo of every piece of furniture, equipment, machine, light, sign and plant in the scene (each with its own name, e.g. "CHAIR SHELL"). The 3D view only shows these as simple blocks: make each one in the photo look exactly like its tile – its real shape, proportions, materials, colours and details (material, colour, panels, frames, handles), at the size and place it has in the first image; never add an element that is not in the first image',
+  model:'the 3D MODEL of this very shot with the drawer(s) / cell(s) pulled out – copy ONLY the opened part from it (where it is, how far it is out, its inside and dividers); the rest of the product stays exactly as in the first image',
   tech:'a TECHNICAL DRAWING of this same product: front and side orthographic views, flat colour-coded parts (orange = aluminium profiles, blue = tilt-bin units, tan = base board) with dimensions in mm. Use it ONLY to understand the construction, the proportions and the true thickness and depth of every part – for example the aluminium profiles are only 30 mm thick and the depth comes from the tilt-bin units. NEVER copy its flat colours, lines, arrows, labels, numbers or text into the result',
 };
 
@@ -232,7 +233,8 @@ export default async function handler(req, res) {
     && (useBg ? take(req.body?.roomRefs, 'room', 2) : true)
     && (stage === '' ? take(req.body?.refs, 'client', 4) : true)
     && (stage !== 'edit' ? take(req.body?.lookRefs, 'looks', 1) : true)
-    && (stage !== 'edit' && req.body?.tech ? take([req.body.tech], 'tech', 1) : true);
+    && (stage !== 'edit' && req.body?.tech ? take([req.body.tech], 'tech', 1) : true)
+    && (stage === 'edit' && req.body?.modelRef ? take([req.body.modelRef], 'model', 1) : true);   // an open version edited from its closed photo: the 3D picture of the open drawer
   if (!okRefs) return res.status(400).json({ error: 'קובץ ייחוס לא תקין (רק JPG, PNG, WebP)' });
   const blob = (mm) => new Blob([Buffer.from(mm[2], 'base64')], { type: `image/${mm[1]}` });
   const ext = (mm) => (mm[1] === 'jpeg' ? 'jpg' : mm[1]);
