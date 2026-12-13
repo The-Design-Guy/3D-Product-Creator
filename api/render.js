@@ -119,6 +119,7 @@ function prompt(description, background, lighting, brief, labels, structure, pro
     brief && background === 'transparent' ? 'The background must stay fully transparent: ignore any background request, apply only what concerns the bin contents.' : '',
     realismLayer(style, background === 'transparent'),                 // the photographic style layer (experimental) – before the locks, so they win
     // the structure lock comes AFTER the brief on purpose: the last instructions weigh the most
+    brief && stage !== 'base' ? OPAQUE : '',
     'STRUCTURE LOCK – this overrides everything above, including the client brief:',
     pickRule(description),
     structure ? `Exact layout from the CAD data:\n${structure}\nGo through this layout column by column and row by row: every row of the result must have exactly the number of bins listed (a 6-bin unit is a row of exactly 6 bins, never 5 or 7).` : '',
@@ -137,6 +138,8 @@ function prompt(description, background, lighting, brief, labels, structure, pro
   ].filter(Boolean).join('\n');
 }
 
+// closed opaque storage hides its contents (Royi 13.12: closed grey trays came out see-through with items in them)
+const OPAQUE = 'OPAQUE PARTS STAY OPAQUE – this overrides the brief: a closed tray, drawer or door, a solid grey / coloured plastic tray front or bin wall, a steel wall shows NOTHING of what is inside it. Never make it transparent, translucent, frosted, see-through or cut away, never lighten or tint it to suggest contents, and never draw items on, in or through its front. In a closed opaque tray or drawer the items are simply HIDDEN – the front looks exactly as in the FIRST image (same solid colour, same label, same pull). Contents may be seen ONLY through a part that is clear (transparent) in the FIRST image, or in a tray / drawer / bin that is open there (its open top or open front).';
 // stage 2 of the two-stage render: the approved, empty base photo is edited – only additions from the brief
 function editPrompt(description, background, brief, labels, structure, masked, itemsOnly, pickRef, trayRef = false) {
   const n = 1 + labels.length + (trayRef ? 3 : 0) + (pickRef ? 1 : 0);
@@ -155,6 +158,7 @@ function editPrompt(description, background, brief, labels, structure, masked, i
       ? 'Client brief (may be in Hebrew). Carry it out ONLY by putting contents inside the bins that already exist. Add an object outside the bins only if the brief names that exact object in so many words; add NO furniture, desks, tables, chairs, computers, screens, carts, racks, shelving, signs, labels, posters or people on your own. Never change, move, resize or recolour the products themselves, and keep the room exactly as it is:\n<<' + brief + '>>'
       : 'Do not add anything.',
     brief && background === 'transparent' ? 'The background must stay fully transparent: apply only what concerns the bin contents.' : '',
+    brief ? OPAQUE : '',
     'STRUCTURE LOCK – this overrides everything above, including the client brief:',
     pickRule(description),
     structure ? `Exact layout of the products in the photograph:\n${structure}\nEvery row of the result must keep exactly the number of bins listed (a 6-bin unit is a row of exactly 6 bins, never 5 or 7).` : '',
