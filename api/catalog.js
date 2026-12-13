@@ -2,7 +2,7 @@
 // The images live in Vercel Blob (uploaded through /api/blob); this keeps the index: variant key → image URL.
 // GET  → { items: { <key>: { url, name, set, updated } } }
 // GET ?files=1 → { files: [{ url, at, size }] }   every studio file kept in Blob, old ones too (admin)
-// POST → { action: 'set', key, url, name?, set?, ref? } | { action: 'review', key, review: 'ok'|'redo'|'', note? } | { action: 'delete', key }   (admin only)
+// POST → { action: 'set', key, url, name?, set?, ref? } | { action: 'review', key, review: 'ok'|'redo'|'', note? } | { action: 'delete', key } (→ the bin) | { action: 'restore', key }   (admin only)
 import { redis } from './_redis.js';
 import { isAdmin } from './_auth.js';
 
@@ -40,7 +40,14 @@ export default async function handler(req, res) {
       if (!doc.items[k]) return res.status(404).json({ error: 'אין תמונה לווריאציה הזו' });
       doc.items[k].review = ['ok', 'redo'].includes(review) ? review : '';
       doc.items[k].note = String(note || '').slice(0, 600);
-    } else if (action === 'delete') delete doc.items[k];
+    } else if (action === 'delete') {                           // into the bin (the last 200) – a deleted photo can be put back (Royi 13.12)
+      if (doc.items[k]) { doc.trash = doc.trash || {}; doc.trash[k] = { ...doc.items[k], deleted: new Date().toISOString() };
+        const ks = Object.keys(doc.trash).sort((x, y) => String(doc.trash[x].deleted).localeCompare(String(doc.trash[y].deleted))); while (ks.length > 200) delete doc.trash[ks.shift()]; }
+      delete doc.items[k];
+    } else if (action === 'restore') {
+      const t0 = doc.trash && doc.trash[k]; if (!t0) return res.status(404).json({ error: 'אין בסל תמונה כזו' });
+      const { deleted, ...it } = t0; doc.items[k] = it; delete doc.trash[k];
+    }
     else return res.status(400).json({ error: 'unknown action' });
     const out = JSON.stringify(doc);
     if (out.length > 900_000) return res.status(413).json({ error: 'אינדקס הקטלוג גדול מדי' });
