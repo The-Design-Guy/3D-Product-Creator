@@ -208,6 +208,11 @@ export default async function handler(req, res) {
     useBg && (bg || (req.body?.roomRefs || []).length) ? `BACKGROUND AND SURROUNDINGS: ${bg || 'the room shown in the room reference photo'}` : '',
     useContents && !contents && (req.body?.contentRefs || []).length ? 'IN THE BINS: the items shown in the bin contents reference photo' : '',
     extra ? `ALSO IMPORTANT: ${extra}` : '',
+    // a real room (a photo of it, its finishes sheet, a plan) is copied as it is; an invented one may get the details that make it believable (Royi 13.12)
+    ((req.body?.roomRefs || []).length || (req.body?.lookRefs || []).length || req.body?.realRoom)
+      ? 'THE SETTING IS A REAL, EXISTING ROOM (from a photo / plan): reproduce it as it is – add NO objects, fixtures, pipes, ducts, cables, furniture, machines, signs or decoration that are not in it, and remove nothing.'
+      : useBg && bg ? 'THE SETTING IS INVENTED from a short description: make it a believable real place of that kind – you may add the architectural details and everyday fixtures such a place really has (pipes, ducts, cable trays, lights, signs, equipment far in the background) to make it realistic, as long as they never touch, cover, change or stand in front of the products and add no other storage furniture.'
+      : stage === 'edit' ? 'THE ROOM stays exactly as in the FIRST image – nothing added to it or removed from it in this step.' : '',
   ].filter(Boolean).join('\n');
   const structure = String(req.body?.structure || '').replace(/[<>]/g, '').slice(0, 4000);
   const t0 = Date.now();
