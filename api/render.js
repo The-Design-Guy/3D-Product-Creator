@@ -242,7 +242,7 @@ export default async function handler(req, res) {
   // with tilt bins in the picture, a real catalogue photo of one unit goes last, as the construction reference
   const productRef = /\d+-bin/.test(structure) && /tilt-bin/i.test(String(description)) && stage !== 'edit';   // only with tilt-bin units really in the frame
   const studioBg = !!req.body?.studioBg;
-  const pickRef = !studioBg && /pick bin|ארקלי/i.test(String(description));
+  const pickRef = !studioBg && /pick bin|ארקלי/i.test(String(description) + ' ' + String(req.body?.contents || ''));   // also when the contents bring pick bins in (cabinets: Royi 13.12)
   const lockRef = !studioBg && stage !== 'edit' && !productRef && !pickRef && /single-column locker|2-door locker/i.test(String(description));   // the real 2-door locker, last (only when no other product reference is sent)
   const trayRef = !studioBg && /ISO tray/i.test(String(structure) + String(description)) && /aluminium pull/i.test(String(description));   // the real tray pull, right after the client's references
   const pcm = /^data:image\/(png|jpeg|webp);base64,(.+)$/.exec(String(req.body?.pullClose || '')), pullClose = !!(pcm && stage !== 'edit' && pcm[2].length < 1.6e6);   // studio: the pull's end, close up, from the 3D model
