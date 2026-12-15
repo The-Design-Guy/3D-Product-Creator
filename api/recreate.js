@@ -4,6 +4,8 @@
 // Admin only. Same plan shape as /api/design, so the app's layout engine places the products.
 import { isAdmin } from './_auth.js';
 import { KNOWLEDGE, planSchema } from './design.js';
+import { pe2PlannerSchemaPatch, validateProduct, contextFor, FAMILY_TYPES } from '../lib/pe/dna/index.js';
+const PE2 = () => process.env.PE2_ENABLED === '1';
 
 export const config = { maxDuration: 60 };
 const VISION_MODEL = process.env.OPENAI_VISION_MODEL || 'gpt-4.1';
@@ -17,7 +19,8 @@ export default async function handler(req, res) {
   const note = String(req.body?.note || '').slice(0, 1500);
   if (!images.length) return res.status(400).json({ error:'העלו לפחות תמונה אחת של החלל' });
 
-  const { schema } = planSchema();
+  let { schema } = planSchema();
+  if (PE2()) schema = pe2PlannerSchemaPatch(schema);
   schema.required = [...schema.required, 'seen', 'look'];
   schema.properties.seen = { type:'array', description:'everything storage-related you see, one line per kind of thing', items:{ type:'object', additionalProperties:false,
     required:['what', 'count', 'where', 'match_type', 'match', 'confidence'],
@@ -45,6 +48,8 @@ export default async function handler(req, res) {
     'Things with no close catalogue product (heavy pallet racking, a fridge, machines, generic shelving units): do NOT invent a product – list them in seen with match_type null, and in notes say what was left out. Shelving units that look like 2-door / open steel cabinets may use mdoor.',
     'clear_scene true (this is a new scene). understood: one Hebrew sentence of what you recreate. notes: Hebrew, short – what was uncertain and what was left out.',
     'Fill look from the photos (the realistic render uses it to stay true to the original).',
+    ...(PE2() ? ['PRODUCT REGISTRY (PE2 – the only catalogue products):\n' + contextFor({ types:FAMILY_TYPES }),
+      'REAL SPACE (PE2) – OVERRIDES the REAL-LIFE DETAILS rule above: add NOTHING that is not seen in the photos. details = null. No kitchenette, no electrical panel, no fire point, no extra door or window, no plants, no workstations that are not there. Every door / window in openings must be seen in a photo. Things you see that have no catalogue match go ONLY in seen (match_type null) – never as an invented catalogue product.'] : []),
   ].join('\n\n');
   const content = [{ type:'text', text:`Photos of the space (${images.length}).${note ? ` The user says: ${note}` : ''}` }];
   images.forEach((u, k) => content.push({ type:'text', text:`Photo ${k + 1}:` }, { type:'image_url', image_url:{ url:u, detail:'high' } }));
@@ -59,6 +64,12 @@ export default async function handler(req, res) {
     if (!r.ok) return res.status(502).json({ error:j.error?.message || `OpenAI error ${r.status}` });
     const out = JSON.parse(j.choices?.[0]?.message?.content || '{}');
     out.zones = (out.zones || []).slice(0, 30); out.seen = (out.seen || []).slice(0, 40);
+    if (PE2()) {
+      const rejected = [];
+      out.zones = out.zones.filter(z => { if (!z.product) return true; const v = validateProduct(z.product); if (!v.ok) { rejected.push({ zone:z.id, name:z.name, type:z.product.type, errors:v.errors }); out.seen.push({ what:z.name, count:z.count || 1, where:z.wall || '', match_type:null, match:'הוסר – לא תקין ברישום', confidence:'low' }); } return v.ok; });
+      out.details = null;                                   // a real space: nothing invented
+      out.pe2 = { rejected, realSpace:true };
+    }
     return res.status(200).json(out);
   } catch (e) {
     return res.status(500).json({ error:e.message });

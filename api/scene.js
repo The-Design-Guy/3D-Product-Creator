@@ -3,6 +3,8 @@
 // set what goes inside the bins (for the realistic render), change the room.
 // Admin only. The model only uses the product catalogue and the products listed with the request.
 import { isAdmin } from './_auth.js';
+import { pe2PlannerSchemaPatch, validateProduct, contextFor } from '../lib/pe/dna/index.js';
+const PE2 = () => process.env.PE2_ENABLED === '1';
 
 export const config = { maxDuration: 60 };
 const TEXT_MODEL = process.env.OPENAI_SCENE_MODEL || 'gpt-4.1';      // voice / text commands: the full model understands free Hebrew much better than mini
@@ -283,14 +285,16 @@ export default async function handler(req, res) {
     ] : ['Never use commit.']),
     'Every field that is not used by an op is null. Use only the product ids listed. Do not invent things the user did not ask for.',
   ].join('\n');
-  const user = `${looks ? `Looks: ${JSON.stringify(looks)}\n` : ''}Room now: ${JSON.stringify(room)}\nLighting now: ${JSON.stringify(light)}\nSelected product id: ${selected === null ? 'none' : selected}\nProducts in the scene: ${JSON.stringify(existing)}\nSaved models per type: ${JSON.stringify(models)}\n\nRequest:\n${text}`;
+  const schemaPE = PE2() ? pe2PlannerSchemaPatch(schema) : schema;              // PE2: FORTIS (and every registry family) can be added / set
+  const pe2Ctx = PE2() ? `PE2 – families added to the catalogue above (settings in settings.<type>):\n${contextFor({ types:['fortis'] })}\n` : '';
+  const user = pe2Ctx + `${looks ? `Looks: ${JSON.stringify(looks)}\n` : ''}Room now: ${JSON.stringify(room)}\nLighting now: ${JSON.stringify(light)}\nSelected product id: ${selected === null ? 'none' : selected}\nProducts in the scene: ${JSON.stringify(existing)}\nSaved models per type: ${JSON.stringify(models)}\n\nRequest:\n${text}`;
   try {
     const r = await fetch('https://api.openai.com/v1/chat/completions', {
       method:'POST',
       headers:{ Authorization:`Bearer ${process.env.OPENAI_API_KEY}`, 'content-type':'application/json' },
       body:JSON.stringify({
         model:TEXT_MODEL, temperature:0,
-        response_format:{ type:'json_schema', json_schema:{ name:'scene_ops', strict:true, schema } },
+        response_format:{ type:'json_schema', json_schema:{ name:'scene_ops', strict:true, schema:schemaPE } },
         messages:[{ role:'system', content:system }, { role:'user', content:user }],
       }),
     });
@@ -299,6 +303,12 @@ export default async function handler(req, res) {
     const out = JSON.parse(j.choices?.[0]?.message?.content || '{}');
     out.ops = (out.ops || []).filter(o => OPS.includes(o.op)).slice(0, 40)
       .map(o => ({ ...o, count:o.count === null ? null : Math.max(1, Math.min(12, Math.round(o.count))) }));
+    if (PE2()) {                                           // server-side: a product type / its settings must exist in the registry
+      const typeOf = (o) => o.type || ((existing.find(e => e && e.id === (o.target ?? selected)) || {}).type) || null, rejected = [];
+      out.ops = out.ops.filter(o => { if (!o.settings && !o.type) return true; const t = typeOf(o); if (!t) return true;
+        const v = validateProduct({ type:t, settings:o.settings || {} }); if (!v.ok) rejected.push({ op:o.op, type:t, errors:v.errors }); return v.ok; });
+      out.pe2 = { rejected };
+    }
     return res.status(200).json(out);
   } catch (e) {
     return res.status(500).json({ error:e.message });

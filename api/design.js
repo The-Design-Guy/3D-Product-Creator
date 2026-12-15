@@ -4,6 +4,8 @@
 // keeps the aisles and the doors clear and reports what did not fit.
 // Admin only. Answers in the language of the request (usually Hebrew).
 import { isAdmin } from './_auth.js';
+import { pe2PlannerSchemaPatch, validateProduct, contextFor, FAMILY_TYPES } from '../lib/pe/dna/index.js';
+const PE2 = () => process.env.PE2_ENABLED === '1';   // PLANNING ENGINE 2.0 – the server flag is the authority
 
 export const config = { maxDuration: 60 };
 const TEXT_MODEL = process.env.OPENAI_DESIGN_MODEL || process.env.OPENAI_TEXT_MODEL || 'gpt-4.1-mini';
@@ -154,10 +156,15 @@ export default async function handler(req, res) {
   const others = Array.isArray(req.body?.others) ? req.body.others.slice(0, 60) : [];
   const needs = Array.isArray(req.body?.needs) ? req.body.needs.slice(0, 20) : [];
 
-  const { schema } = planSchema();
+  let { schema } = planSchema();
+  if (PE2()) schema = pe2PlannerSchemaPatch(schema);                // every family in the library (FORTIS, TOP …) – and nothing else
+  // PE2: only the families this task needs: the required ones + workstations / furniture; with no inventory – the floor products
+  const ctxTypes = PE2() ? (needs.length ? [...new Set([...needs.map(n => n.type), 'furn', 'part', 'excl', 'wb'])] : FAMILY_TYPES) : [];
 
   const system = [
     KNOWLEDGE,
+    ...(PE2() ? ['PRODUCT REGISTRY (PE2 – the ONLY products that exist; sizes with their status: entered = typed from a catalogue, estimated = measured on the model / a guess, unknown = not known – never invent it):\n' + contextFor({ types:ctxTypes, floorOnly:!needs.length }),
+      'REAL vs PROPOSED (PE2): the room the user is in is REAL. When clear_scene is false (planning inside the current room) details must be null – never add an electrical panel, a fire point, ducts, a kitchenette, doors or windows that are not there. Only a NEW concept space (clear_scene true) may get details, and they are shown to the user as PROPOSED additions, not as existing infrastructure.'] : []),
     'Answer with the room, the openings, and the FULL list of zones. Zones that exist now are given with their ids: keep them as they are unless the request changes them ("תזיז את העמדות לקיר השמאלי" → change that zone\'s wall; "עוד 2 עמדות" → count + 2; "בלי העגלות" → drop that zone).',
     'HERE: "כאן" / "בחדר הזה" / "פה" (e.g. "תכין לי כאן מחסן לה פורטצה") = build in the CURRENT room – room null and openings null (keep its size, doors and windows), clear_scene true. "מחסן לה פורטצה" / "אולם מדפי לה פורטצה" = ONE zone of kind shelving_hall with product type lf.',
     'A new space ("תיצור לי…", "תכנן לי…", a size of a room) → clear_scene true, set the room (all four walls true unless the user says open), add a door on the front wall (double, 160) if the user did not mention doors, and plan zones for the whole space.',
@@ -180,6 +187,12 @@ export default async function handler(req, res) {
     if (!r.ok) return res.status(502).json({ error:j.error?.message || `OpenAI error ${r.status}` });
     const out = JSON.parse(j.choices?.[0]?.message?.content || '{}');
     out.zones = (out.zones || []).slice(0, 20).map(z => ({ ...z, count:z.count === null ? null : Math.max(1, Math.min(40, Math.round(z.count))) }));
+    if (PE2()) {                                           // server-side checks – the client never gets a product the registry does not allow
+      const rejected = [];
+      out.zones = out.zones.filter(z => { if (!z.product) return true; const v = validateProduct(z.product); if (!v.ok) rejected.push({ zone:z.id, name:z.name, type:z.product.type, errors:v.errors }); return v.ok; });
+      if (!out.clear_scene) out.details = null;              // a real room gets no invented infrastructure
+      out.pe2 = { rejected, detailsProposed:!!(out.clear_scene && out.details && out.details.length) };
+    }
     return res.status(200).json(out);
   } catch (e) {
     return res.status(500).json({ error:e.message });

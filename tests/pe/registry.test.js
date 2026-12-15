@@ -17,7 +17,7 @@ test('tilt bin #9 load is unknown, not a number; nothing in the snapshot is veri
   assert.equal(R.components.tiltBin.maxKgPerCell['9'].status, 'unknown');
   assert.ok(!JSON.stringify(R).includes('"status":"verified"') && !JSON.stringify(R).includes('"status": "verified"'));
 });
-test('FORTIS is in the library but not yet known to the planner (Phase 1)', () => {
+test('v0 snapshot (Phase 0): FORTIS was in the library but not known to the planner', () => {
   assert.ok(R.productFamilies.some(f => f.builderType === 'fortis'));
   assert.equal(R.knownBy.byType.fortis.planner_design, false);
 });
