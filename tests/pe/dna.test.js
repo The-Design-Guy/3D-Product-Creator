@@ -2,12 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { FAMILIES, FAMILY_TYPES, validateProduct, pe2PlannerSchemaPatch, contextFor, missingFacts } from '../../lib/pe/dna/index.js';
+import { FAMILIES, FAMILY_TYPES, COMPONENTS, validateProduct, pe2PlannerSchemaPatch, contextFor, missingFacts } from '../../lib/pe/dna/index.js';
+import { COMMERCIAL, commercialFor } from '../../lib/pe/dna/commercial.js';
 import { CANDIDATES, candidatesFor } from '../../lib/pe/storageRules.js';
 
 const html = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 const TYPE_NAME = Object.keys(new Function(html.slice(html.indexOf('const TYPE_NAME = {'), html.indexOf('};', html.indexOf('const TYPE_NAME = {')) + 2) + '\nreturn TYPE_NAME;')());
-const STATUSES = new Set(['entered', 'estimated', 'measured', 'verified', 'needs_review', 'unknown']);
+const STATUSES = new Set(['entered', 'estimated', 'measured', 'verified', 'needs_review', 'unknown', 'not_applicable']);
 
 test('every product type in the library has a DNA record (FORTIS and the TOP families included)', () => {
   for (const t of TYPE_NAME) assert.ok(FAMILIES[t], `missing DNA: ${t}`);
@@ -17,15 +18,15 @@ test('every fact has a known status, nothing is verified, unknown has no value',
   const walk = (o) => { if (!o || typeof o !== 'object') return;
     if ('status' in o && 'source' in o && 'value' in o) { assert.ok(STATUSES.has(o.status), o.status); assert.notEqual(o.status, 'verified'); if (o.status === 'unknown') assert.equal(o.value, null); return; }
     Object.values(o).forEach(walk); };
-  walk(FAMILIES);
-  assert.equal(FAMILIES.unit.compartments.perCell['9'].maxKg.status, 'unknown');      // #9 load: unknown, not unlimited
-  assert.equal(FAMILIES.fortis.loads.perDrawerKg.status, 'needs_review');             // 75 kg = supplier reference, not approved
+  walk(FAMILIES); walk(COMPONENTS);
+  assert.equal(COMPONENTS['tilt.9'].maxKgPerCell.value, null);                          // #9 load: "no limit" in the brochure – not a number, not unlimited
+  assert.equal(COMPONENTS['fortis.drawer.100'].maxKg.status, 'needs_review');           // 75 kg = supplier reference, not approved
 });
 test('three tiers: studio / model / sellable are separate; sellable is unknown unless a code exists', () => {
-  for (const [t, F] of Object.entries(FAMILIES)) assert.ok(F.sellable && 'status' in F.sellable, t);
-  assert.equal(FAMILIES.unit.sellable.items[0].sku, '2020');
-  assert.equal(FAMILIES.unit.sellable.items[0].price.status, 'unknown');
-  assert.equal(FAMILIES.fortis.sellable.status, 'unknown');
+  for (const t of FAMILY_TYPES) assert.ok('status' in commercialFor(t), t);          // the sellable tier: commercial.js (apart from the planning data)
+  assert.equal(COMMERCIAL.families.unit.items[0].sku, '2020');
+  assert.equal(COMMERCIAL.families.unit.items[0].price.status, 'unknown');
+  assert.equal(commercialFor('fortis').status, 'unknown');
   const R = JSON.parse(fs.readFileSync(new URL('../../lib/pe/registry.v1.json', import.meta.url), 'utf8'));
   const cfgs = R.productFamilies.flatMap(f => f.configurations);
   assert.equal(cfgs.length, 432);
@@ -68,8 +69,9 @@ test('the candidate map is PROPOSED only – nothing approved, hazardous items g
 });
 test('missing facts list covers every family', () => {
   const m = missingFacts();
-  for (const t of FAMILY_TYPES) assert.ok(m[t]);
-  assert.ok(m.fortis.missing.some(x => x.path.includes('drawerInnerMm')));
+  for (const t of FAMILY_TYPES) assert.ok(m.families[t]);
+  assert.ok(m.components['fortis.drawer.100'].missing.some(x => x.path === 'maxKg'));
+  assert.ok(!m.families.fortis.missing.some(x => /drawerInnerMm|drawers/.test(x.path)));   // recovered from the model
 });
 
 // ---- the three API functions, with OpenAI mocked
