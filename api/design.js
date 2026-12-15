@@ -4,7 +4,9 @@
 // keeps the aisles and the doors clear and reports what did not fit.
 // Admin only. Answers in the language of the request (usually Hebrew).
 import { isAdmin } from './_auth.js';
-const PE2 = () => process.env.PE2_ENABLED === '1';
+import { pe2Enabled } from './_flags.js';
+let PE2_ON = false;                                    // read from the server flag at the start of every request
+const PE2 = () => PE2_ON;
 const loadDNA = () => PE2() ? import('../lib/pe/dna/index.js') : Promise.resolve(null);   // PE2 only – with the flag off nothing new is loaded   // PLANNING ENGINE 2.0 – the server flag is the authority
 
 export const config = { maxDuration: 60 };
@@ -134,6 +136,7 @@ export function planSchema() {
   return { schema, zone, product, settings };
 }
 export default async function handler(req, res) {
+  PE2_ON = await pe2Enabled();
   if (req.method !== 'POST') return res.status(405).json({ error:'method not allowed' });
   if (!isAdmin(req)) return res.status(401).json({ error:'נדרש מצב ניהול' });
   if (!process.env.OPENAI_API_KEY) return res.status(500).json({ error:'OPENAI_API_KEY is not set' });

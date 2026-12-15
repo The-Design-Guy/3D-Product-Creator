@@ -3,7 +3,9 @@
 // set what goes inside the bins (for the realistic render), change the room.
 // Admin only. The model only uses the product catalogue and the products listed with the request.
 import { isAdmin } from './_auth.js';
-const PE2 = () => process.env.PE2_ENABLED === '1';
+import { pe2Enabled } from './_flags.js';
+let PE2_ON = false;                                    // read from the server flag at the start of every request
+const PE2 = () => PE2_ON;
 const loadDNA = () => PE2() ? import('../lib/pe/dna/index.js') : Promise.resolve(null);   // PE2 only – with the flag off nothing new is loaded
 
 export const config = { maxDuration: 60 };
@@ -80,6 +82,7 @@ Turning: deg > 0 = clockwise seen from above ("ימינה"), deg < 0 = counter-c
 
 const nul = (t) => ({ anyOf:[t, { type:'null' }] });
 export default async function handler(req, res) {
+  PE2_ON = await pe2Enabled();
   if (req.method !== 'POST') return res.status(405).json({ error: 'method not allowed' });
   if (!isAdmin(req)) return res.status(401).json({ error: 'נדרש מצב ניהול' });
   if (!process.env.OPENAI_API_KEY) return res.status(500).json({ error: 'OPENAI_API_KEY is not set' });
