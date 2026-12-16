@@ -1,0 +1,126 @@
+/* =====================================================================================================
+   HISTORGIC Design System 2.0 – Phase 1 (v584)
+   Loaded AFTER the page's own <style>. Holds the shared tokens and the shared shell / controls.
+   Rules:
+   • UI chrome only. The 3D scene, its background, materials, lights, the render capture and every
+     image the app makes or shows are NOT themed (no token here may be read by a canvas or a render).
+   • Light is the default. Dark is opt-in (header ☾ / ☀), kept in localStorage "hg-theme",
+     applied before the first paint by the small script at the top of <head>.
+   • Phase 1 themes the header, the strip under it, the floating scene buttons, footer, GRID, the voice
+     buttons, dialogs and toasts. Panels that are not migrated yet stay light in dark mode (planned).
+   ===================================================================================================== */
+:root, [data-theme="light"] {
+  --ds-bg:#F5F7FA; --ds-surface:#FFFFFF; --ds-surface-2:#F0F3F7; --ds-surface-3:#E8EDF3; --ds-border:#DDE3EA; --ds-border-strong:#C9D2DC;
+  --ds-text:#182230; --ds-text-2:#566579; --ds-text-3:#7A8796;
+  --ds-primary:#0071BC; --ds-primary-hover:#005F9E; --ds-primary-soft:#E6F1FA; --ds-on-primary:#FFFFFF; --ds-primary-btn:#0071BC;
+  --ds-success:#187A48; --ds-success-soft:#E7F5ED; --ds-warning:#956100; --ds-warning-soft:#FDF3E1; --ds-danger:#BE363E; --ds-danger-soft:#FCEBEC;
+  --ds-focus:0 0 0 3px rgba(0,113,188,.28);
+  --ds-shadow-1:0 1px 2px rgba(16,24,32,.06); --ds-shadow-2:0 4px 14px rgba(16,24,32,.08); --ds-shadow-3:0 14px 40px rgba(16,24,32,.16);
+  --ds-logo-ink:#101820; --ds-mic:#2F3B45; --ds-mic-ink:#FFFFFF; --ds-kb:#FFFFFF; --ds-kb-ink:#101820; --ds-toast:#182230; --ds-toast-ink:#FFFFFF;
+  --ds-r-sm:8px; --ds-r-md:10px; --ds-r-lg:14px; --ds-r-pill:999px;
+  --ds-fs-xs:12px; --ds-fs-sm:13px; --ds-fs-md:14px; --ds-fs-lg:16px; --ds-fs-xl:18px; --ds-fs-2xl:22px;
+  color-scheme:light;
+}
+[data-theme="dark"] {
+  --ds-bg:#080F19; --ds-surface:#101A29; --ds-surface-2:#162233; --ds-surface-3:#1C2A3E; --ds-border:#263548; --ds-border-strong:#33465E;
+  --ds-text:#EDF2F7; --ds-text-2:#A9B6C6; --ds-text-3:#7F8EA1;
+  --ds-primary:#58A9F2; --ds-primary-hover:#7DBDF6; --ds-primary-soft:#14304D; --ds-on-primary:#FFFFFF; --ds-primary-btn:#1768B3;
+  --ds-success:#51C88D; --ds-success-soft:#11301F; --ds-warning:#F4C064; --ds-warning-soft:#33280F; --ds-danger:#FF858A; --ds-danger-soft:#3A1619;
+  --ds-focus:0 0 0 3px rgba(88,169,242,.38);
+  --ds-shadow-1:0 1px 2px rgba(0,0,0,.4); --ds-shadow-2:0 6px 18px rgba(0,0,0,.35); --ds-shadow-3:0 18px 48px rgba(0,0,0,.55);
+  --ds-logo-ink:#EDF2F7; --ds-mic:#FFFFFF; --ds-mic-ink:#101820; --ds-kb:#1C2A3E; --ds-kb-ink:#EDF2F7; --ds-toast:#EDF2F7; --ds-toast-ink:#101820;   /* Royi: the mic is WHITE in dark mode */
+  color-scheme:dark;
+}
+
+/* ---------------- header ---------------- */
+.apphead { background:var(--ds-surface) !important; border-bottom:1px solid var(--ds-border) !important; gap:14px; }
+.apphead .logo [fill="#101820"] { fill:var(--ds-logo-ink); }
+.studiotag { color:var(--ds-text) !important; font-size:16px !important; font-weight:700 !important; letter-spacing:.14em !important; gap:12px !important; }
+.studiotag i { color:var(--ds-border-strong) !important; }
+.apphead > .hver { align-self:center; font:600 12px/1 'JetBrains Mono', ui-monospace, Menlo, monospace; color:var(--ds-text-2); background:var(--ds-surface-2);
+  border:1px solid var(--ds-border); padding:4px 7px; border-radius:6px; letter-spacing:0; direction:ltr; white-space:nowrap; }
+.hnav { flex:1; margin-left:0 !important; align-items:center !important; gap:6px !important; }
+.hnav .hpills { display:flex; gap:4px; padding:4px; background:var(--ds-surface-2); border:1px solid var(--ds-border); border-radius:12px; margin-inline:auto; }
+.hnav .hmain { display:inline-flex !important; align-items:center; gap:7px; height:36px; padding:0 14px !important; border-radius:9px !important; font-size:13px !important;
+  font-weight:700 !important; letter-spacing:.06em !important; color:var(--ds-text-2) !important; background:transparent !important; direction:ltr; white-space:nowrap; }
+.hnav .hmain svg { width:16px; height:16px; flex:none; }
+.hnav .hmain:hover { color:var(--ds-text) !important; background:var(--ds-surface) !important; }
+.hnav .hmain.on { color:var(--ds-primary) !important; background:var(--ds-surface) !important; box-shadow:var(--ds-shadow-1); }
+.hnav .hmain.on::after, .hnav .hmain::after { display:none !important; }
+body.intro-on .hnav .hmain.on { color:var(--ds-text-2) !important; background:transparent !important; box-shadow:none; }
+.hnav .hsep { background:var(--ds-border) !important; }
+.hnav .hlang { border:1px solid var(--ds-border); border-radius:8px; overflow:hidden; gap:0 !important; }
+.hnav .hlang button { height:30px !important; padding:0 9px !important; border-radius:0 !important; font-size:12px !important; color:var(--ds-text-3) !important; }
+.hnav .hlang button:disabled, .hnav .hlang button.on { background:var(--ds-surface-2) !important; color:var(--ds-text) !important; opacity:1 !important; }
+.hnav .hlang button:hover:not(:disabled) { background:var(--ds-surface-2) !important; color:var(--ds-text) !important; }
+.hhelp { background:var(--ds-surface) !important; color:var(--ds-text) !important; border-color:var(--ds-border) !important; height:30px; padding:0 11px !important; }
+.hhelp:hover { color:var(--ds-primary) !important; border-color:var(--ds-primary) !important; }
+.hthm, .hnav .hthm { align-self:center; width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; border:0; border-radius:var(--ds-r-md);
+  background:transparent !important; color:var(--ds-text-2) !important; cursor:pointer; flex:none; padding:0 !important; }
+.hnav .hthm::after { display:none !important; }
+.hthm:hover, .hnav .hthm:hover { background:var(--ds-surface-2) !important; color:var(--ds-text) !important; }
+.hthm svg { width:18px; height:18px; } .hthm .sun { display:none; } [data-theme="dark"] .hthm .sun { display:block; } [data-theme="dark"] .hthm .moon { display:none; }
+.hthm:focus-visible, .hnav .hmain:focus-visible, .hnav .hlang button:focus-visible { outline:none; box-shadow:var(--ds-focus) !important; }
+.mmenu { color:var(--ds-text) !important; }
+@media (max-width:640px) {
+  .apphead > .hver { font-size:11px; padding:3px 6px; }
+  .apphead .hthm.m { display:inline-flex; margin-left:auto; }
+  .apphead .hthm.m + .mmenu { margin-left:0 !important; }
+}
+@media (min-width:641px) { .apphead .hthm.m { display:none; } }
+
+/* ---------------- the strip under the header (sub menu + view tools) ---------------- */
+@media (min-width:641px) {
+  .subnav { background:transparent !important; }
+  .subnav .tb.sub { color:var(--ds-text-2) !important; font-weight:600 !important; position:relative; }
+  .subnav .tb.sub:hover { color:var(--ds-text) !important; background:var(--ds-surface-2) !important; }
+  .subnav .tb.sub + .tb.sub { border-inline-start:1px solid var(--ds-border) !important; }
+  .subnav .tb.sub.on { color:var(--ds-primary) !important; font-weight:700 !important; }
+  .subnav .tb.sub.on::before { content:'' !important; display:block !important; position:absolute; left:12px; right:12px; bottom:0; height:2px; border-radius:2px 2px 0 0; background:var(--ds-primary); }
+  .subnav .tb.sub em { background:var(--ds-warning-soft) !important; color:var(--ds-warning) !important; }
+  .toolbar { background:var(--ds-surface) !important; }
+  .toolbar .tb { color:var(--ds-text-2); border-radius:var(--ds-r-sm); }
+  .toolbar .tb:hover { background:var(--ds-surface-2) !important; color:var(--ds-text); }
+  .toolbar .tb.on { background:var(--ds-primary-soft) !important; color:var(--ds-primary) !important; }
+}
+.subnav, .toolbar { --ds-strip:1; }
+/* the full-width line under the strip (the strip itself is two fixed parts) */
+@media (min-width:641px) { body:not(.intro-on) .apphead::after { content:''; position:fixed; left:0; right:0; top:var(--hh); height:var(--sh); background:var(--ds-surface); border-bottom:1px solid var(--ds-border); z-index:9; pointer-events:none; } }
+
+/* ---------------- floating scene buttons (new scene, saved, add, room, camera) ---------------- */
+@media (min-width:641px) {
+  .scnfab .tb { background:var(--ds-surface) !important; color:var(--ds-text) !important; border:1px solid var(--ds-border) !important; border-radius:var(--ds-r-md) !important;
+    box-shadow:var(--ds-shadow-2) !important; font-weight:600 !important; }
+  .scnfab .tb:hover { background:var(--ds-surface-2) !important; border-color:var(--ds-border-strong) !important; }
+  .scnfab .tb.on { outline:0 !important; border-color:var(--ds-primary) !important; box-shadow:0 0 0 1px var(--ds-primary), var(--ds-shadow-2) !important; color:var(--ds-primary) !important; }
+  .scnfab .tb.big { background:var(--ds-primary-btn) !important; color:var(--ds-on-primary) !important; border-color:transparent !important; }
+  .scnfab .tb.big:hover { background:var(--ds-primary-hover) !important; }
+}
+
+/* ---------------- footer + GRID ---------------- */
+.appfoot { background:var(--ds-surface) !important; color:var(--ds-text-3) !important; border-top:1px solid var(--ds-border); }
+.appfoot a { color:var(--ds-text-2) !important; }
+.gridtog { background:rgba(20,24,28,.82); }
+[data-theme="dark"] .gridtog { background:rgba(237,242,247,.12); border-color:rgba(237,242,247,.18); }
+@media (max-width:640px) {   /* the footer is hidden on a phone: GRID stays whole on screen, above the safe area (it was 10px below the edge) */
+  .gridtog { bottom:max(8px, env(safe-area-inset-bottom)) !important; }
+}
+
+/* ---------------- voice: the mic and the keyboard ---------------- */
+.vmic:not(.on):not(.busy) { background:var(--ds-mic); color:var(--ds-mic-ink); }
+.vmic .vkb { background:var(--ds-kb); color:var(--ds-kb-ink); }
+[data-theme="dark"] .vmic .vkb { border:1px solid var(--ds-border); }
+/* .vmic.on (recording: red, pulsing, REC) and .vmic.busy are left exactly as they are – Royi */
+
+/* ---------------- buttons, dialogs, toasts ---------------- */
+.btn { border-radius:var(--ds-r-sm); font-weight:600; transition:background .15s, border-color .15s, color .15s; }
+.btn:focus-visible { outline:none; box-shadow:var(--ds-focus); }
+.btn.primary { background:var(--ds-primary-btn); border-color:var(--ds-primary-btn); }
+.dlg-card { border-radius:16px !important; box-shadow:var(--ds-shadow-3) !important; }
+[data-theme="dark"] .dlg-card { background:var(--ds-surface) !important; color:var(--ds-text) !important; border:1px solid var(--ds-border); }
+[data-theme="dark"] .dlg-card .btn:not(.primary) { background:var(--ds-surface-2); color:var(--ds-text); border-color:var(--ds-border); }
+[data-theme="dark"] .dlg-card input, [data-theme="dark"] .dlg-card select, [data-theme="dark"] .dlg-card textarea { background:var(--ds-surface-2); color:var(--ds-text); border-color:var(--ds-border); }
+[data-theme="dark"] .dlg-card .dlg-sub, [data-theme="dark"] .dlg-card p { color:var(--ds-text-2); }
+.toast { background:var(--ds-toast) !important; color:var(--ds-toast-ink) !important; border-radius:var(--ds-r-md) !important; box-shadow:var(--ds-shadow-2); }
+
+/* the page / scene background is NOT themed: the 3D viewport keeps its light backdrop in both themes (brief: the theme never touches the scene) */
