@@ -36,13 +36,17 @@ test('[mock] /api/scene without v2 (or flag off): byte-for-byte the legacy behav
     assert.ok(!JSON.stringify(JSON.parse(sent[0].o.body).response_format).includes('"fortis"'));
   });
 });
-test('[mock] /api/scene v2: a large scene is not silently cut at 60 – up to 150 sent, the rest counted', async () => {
+test('[mock] /api/scene v2: a large scene – 150 full, the next 600 in short form (targetable), only the rest counted', async () => {
   process.env.VOICE_V2_ENABLED = '1';
-  const items = Array.from({ length:170 }, (_, i) => ({ id:i + 1, type:'unit', name:'u' + i }));
-  await withFetch(opsAnswer([]), async (sent) => {
-    const r = mockRes(); await scene(req({ text:'x', v2:true, items }), r);
-    assert.equal(r.body.v2.omitted, 20); assert.match(JSON.parse(sent[0].o.body).messages[1].content, /20 more products exist/);
+  const items = Array.from({ length:900 }, (_, i) => ({ id:i + 1, type:'unit', name:'u' + i, x_cm:i, z_cm:0 }));
+  await withFetch(opsAnswer([{ op:'move', target:400, dx_cm:10, dz_cm:0 }]), async (sent) => {
+    const r = mockRes(); await scene(req({ text:'move u399', v2:true, items }), r);
+    const msg = JSON.parse(sent[0].o.body).messages[1].content;
+    assert.equal(r.body.v2.short, 600); assert.equal(r.body.v2.omitted, 150);
+    assert.match(msg, /short form/); assert.match(msg, /"id":400,"type":"unit","name":"u399"/); assert.match(msg, /150 more products exist/);
+    assert.match(msg, /Never add a product the user did not name/);
   });
+  await withFetch(opsAnswer([]), async () => { const r = mockRes(); await scene(req({ text:'x', v2:true, items:items.slice(0, 170) }), r); assert.equal(r.body.v2.short, 20); assert.equal(r.body.v2.omitted, 0); });
 });
 test('[mock] /api/transcribe v2: auto language (no forced language), registry prompt, raw + request id back; legacy unchanged', async () => {
   process.env.VOICE_V2_ENABLED = '1';
