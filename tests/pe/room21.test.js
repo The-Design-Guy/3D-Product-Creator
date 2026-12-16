@@ -74,7 +74,7 @@ test('levels: visual draft → calibrated → planning ready; decorative things 
   assert.equal(A.level, 'visual_draft');
   A = R.setRoomDim(A, 'W', 6000); assert.equal(A.level, 'calibrated');
   A = R.setRoomDim(A, 'D', 4000); A = R.setRoomDim(A, 'H', 2800);
-  const id = A.entities.find(e => e.kind === 'tech').id; for (const [f, v] of [['offset', 500], ['gap', 0], ['w', 1000], ['d', 580]]) A = R.setField(A, id, f, v, true);
+  const id = A.entities.find(e => e.kind === 'tech').id; for (const [f, v] of [['offset', 500], ['gap', 0], ['w', 1000], ['d', 580], ['h', 1950]]) A = R.setField(A, id, f, v, true); A = R.setRotation(A, id, 0);
   assert.equal(A.level, 'planning_ready');                           // the plant is decorative: its size was never measured
   const c = R.confirmBaseline(A); assert.equal(c.level, 'planning_ready');
   let B = R.fromObservations(AI([ob({ image:0 })])); const cb = R.confirmBaseline(B); assert.ok(cb.ok); assert.equal(cb.level, 'visual_draft');   // a draft can be confirmed / rendered
@@ -96,6 +96,7 @@ test('perspective: a marked rectangle rectifies its own plane in its own photo �
   let A = R.fromObservations(AI([ob({ image:0, bbox:[0.2, 0.2, 0.6, 0.8] }), ob({ image:1, wall:'right', bbox:[0.2, 0.2, 0.6, 0.8] })]), { images:imgs });
   const H = R.homography([[100, 100], [300, 120], [300, 480], [100, 500]], [[0, 0], [1000, 0], [1000, 2000], [0, 2000]]);
   const p = R.applyH(H, [300, 480]); assert.ok(Math.abs(p[0] - 1000) < 1e-6 && Math.abs(p[1] - 2000) < 1e-6);
+  A = R.setEntity(A, A.entities.find(e => e.wallId === 'w-back').id, { inPlane:true });
   A = R.addAnchor(A, { kind:'rect', image:0, p:[[100, 100], [300, 120], [300, 480], [100, 500]], wMm:1000, hMm:2000, plane:'w-back' });
   const back = A.entities.find(e => e.wallId === 'w-back'), right = A.entities.find(e => e.wallId === 'w-right');
   assert.equal(back.res.w.source, 'calibrated_photo'); assert.equal(back.res.w.status, 'estimated'); assert.ok(/same plane/.test(back.res.w.method));

@@ -49,6 +49,7 @@ test('two anchors for one dimension that disagree = a conflict, both kept, no bu
 });
 test('a marked length in a photo calibrates things on the same wall in that photo (calibrated_photo, still an estimate)', () => {
   let A = R.fromObservations(AI([obs({ image:0, bbox:[0.1, 0.2, 0.3, 0.9] })]), { images:[{ w:1000, h:800 }] });
+  A = R.setEntity(A, A.entities[0].id, { inPlane:true });                                                  // its face is on the wall (the user confirmed)
   A = R.addAnchor(A, { kind:'segment', image:0, p:[[100, 700], [300, 700]], mm:1000, plane:'w-back' });     // 200 px = 1000 mm → 5 mm/px
   const e = A.entities[0]; assert.equal(e.res.w.source, 'calibrated_photo'); assert.equal(e.res.w.value, 1000); assert.equal(e.res.w.status, 'estimated');
 });
