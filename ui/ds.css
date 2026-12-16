@@ -29,7 +29,6 @@
   --ds-focus:0 0 0 3px rgba(88,169,242,.38);
   --ds-shadow-1:0 1px 2px rgba(0,0,0,.4); --ds-shadow-2:0 6px 18px rgba(0,0,0,.35); --ds-shadow-3:0 18px 48px rgba(0,0,0,.55);
   --ds-logo-ink:#EDF2F7; --ds-mic:#FFFFFF; --ds-mic-ink:#101820; --ds-kb:#1C2A3E; --ds-kb-ink:#EDF2F7; --ds-toast:#EDF2F7; --ds-toast-ink:#101820;   /* Royi: the mic is WHITE in dark mode */
-  color-scheme:dark;
 }
 
 /* ---------------- header ---------------- */
@@ -153,3 +152,9 @@ body .scnfab #renderBtn.on { outline:2px solid var(--ds-primary) !important; out
 .flcard:not(.on) .flbar { background:rgba(24,34,48,.45) !important; }
 .flpick { color:var(--ds-primary-btn) !important; }
 .flcard.picked .flpick { background:var(--ds-primary-btn) !important; color:#fff !important; }
+
+/* ---------------- configurator footer: one primary + cancel, as everywhere (cancel = the same as ✕: the draft leaves the room) ---------------- */
+.itpop .itacts { display:flex; gap:8px; flex:none; }
+.itpop .itacts .btn { width:auto !important; flex:1; }
+.itpop .itacts .btn:not(.primary) { flex:0 0 auto; min-width:96px; border:1px solid #DDE3EA !important; background:#fff !important; color:#182230 !important; }   /* the panel itself is still light in dark mode (Phase 2, step 7) */
+body.studio-on #itPop .itpic > .itacts { align-self:stretch; }
