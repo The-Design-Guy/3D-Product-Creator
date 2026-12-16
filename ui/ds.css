@@ -131,3 +131,14 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline:none
 
 /* ARCHIVE is a menu, not a page: while it is open the tab looks "open", and only the page you are on is the active tab */
 .hnav .hmain.open { color:var(--ds-text) !important; background:var(--ds-surface-3) !important; }
+
+/* one primary per screen (SANDBOX: "add to scene"). The realistic render ("Wow!") costs money – its own strong style, not a second primary */
+body .scnfab #renderBtn, body .toolbar #renderBtn { background:var(--ds-text) !important; color:var(--ds-surface) !important; border-color:transparent !important; }
+body .scnfab #renderBtn svg, body .toolbar #renderBtn svg { color:var(--ds-surface) !important; }
+body .scnfab #renderBtn:hover, body .toolbar #renderBtn:hover { background:var(--ds-text-2) !important; }
+body .scnfab #renderBtn.on { outline:2px solid var(--ds-primary) !important; outline-offset:2px; }
+/* studio counters in the strip: the count sits in a quiet pill, the active filter in primary */
+@media (min-width:641px) {
+  .subnav .stuf b { background:var(--ds-surface-3) !important; color:var(--ds-text) !important; border-radius:var(--ds-r-pill); padding:1px 8px; font-size:12px !important; }
+  .subnav .stuf.on b { background:var(--ds-primary) !important; color:#fff !important; }
+}
