@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HISTORGIC – DS 2.0 gallery (internal QA)</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ds.css">
+<style>
+  body { margin:0; font-family:Heebo, system-ui, sans-serif; background:var(--ds-bg); color:var(--ds-text); }
+  main { max-width:1100px; margin:0 auto; padding:28px 20px 60px; display:grid; gap:22px; }
+  h1 { font-size:22px; margin:0; } h2 { font-size:14px; letter-spacing:.08em; text-transform:uppercase; color:var(--ds-text-2); margin:0 0 10px; }
+  section { background:var(--ds-surface); border:1px solid var(--ds-border); border-radius:var(--ds-r-lg); padding:18px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .sw { width:120px; border:1px solid var(--ds-border); border-radius:var(--ds-r-md); overflow:hidden; font:600 11px/1.3 'JetBrains Mono', monospace; }
+  .sw i { display:block; height:44px; } .sw span { display:block; padding:6px 8px; color:var(--ds-text-2); }
+  .bar { display:flex; justify-content:space-between; align-items:center; }
+  .fakehead { position:relative; height:64px; border:1px solid var(--ds-border); border-radius:var(--ds-r-md); overflow:hidden; }
+  .fakehead .apphead { position:absolute; } .fakehead .apphead::after { display:none !important; }
+  .vmic { position:relative !important; width:58px; height:58px; border-radius:50%; border:0; display:inline-flex; align-items:center; justify-content:center; }
+  .vmic.on { background:#c62828; color:#fff; }
+  .toast { position:static !important; display:inline-block; padding:8px 12px; }
+  /* the app's own base rules for these classes (copied from index.html), so the fixture shows what the app shows */
+  .btn { font:inherit; font-size:14px; padding:8px 14px; border:1px solid var(--ds-border); background:var(--ds-surface); border-radius:8px; cursor:pointer; color:var(--ds-text); }
+  .btn.primary { color:#fff; } .btn.on { background:var(--ds-primary-soft); color:var(--ds-primary); border-color:var(--ds-primary); } .btn.danger { color:var(--ds-danger); border-color:var(--ds-danger); } .btn:disabled { opacity:.5; }
+  .apphead { top:0; left:0; right:0; height:64px; display:flex; align-items:center; padding:0 20px; }
+  .hnav { display:flex; height:100%; } .hnav button { font:inherit; border:0; background:none; cursor:pointer; }
+  .hlang { display:flex; align-items:center; } .hsep { width:1px; height:22px; align-self:center; }
+  input:not([type]), select { font:inherit; padding:7px 10px; border:1px solid var(--ds-border); border-radius:8px; background:var(--ds-surface); color:var(--ds-text); }
+  .sw span { direction:ltr; text-align:left; }
+  .gridtog { display:inline-flex; align-items:center; gap:6px; padding:3px 8px; border-radius:999px; color:#fff; font:700 11px 'JetBrains Mono', monospace; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar"><h1>DS 2.0 – גלריית רכיבים (בדיקה פנימית)</h1>
+    <button class="btn" onclick="var r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'">בהיר / כהה</button></div>
+  <section><h2>Tokens</h2><div class="row" id="sw"></div></section>
+  <section><h2>Header</h2><div class="fakehead"><header class="apphead" style="direction:ltr">
+    <b style="font-size:18px;letter-spacing:.1em">HISTORGIC</b><span class="hver">v585</span>
+    <nav class="hnav"><span class="hpills"><button class="hmain on">SANDBOX</button><button class="hmain">THE STUDIO</button><button class="hmain">PHOTOSHOOT</button><button class="hmain">ARCHIVE</button></span>
+    <span class="hlang"><button disabled>עב</button><button>EN</button></span><button class="hthm" aria-label="theme">☾</button><button class="hhelp">מה זה?</button></nav></header></div></section>
+  <section><h2>Buttons</h2><div class="row"><button class="btn primary">ראשי</button><button class="btn">משני</button><button class="btn on">פעיל</button><button class="btn danger">מחיקה</button><button class="btn" disabled>מושבת</button></div></section>
+  <section><h2>Inputs</h2><div class="row"><input placeholder="טקסט"><select><option>בחירה</option></select><label><input type="checkbox" checked> תיבה</label><label><input type="radio" checked> רדיו</label><input type="range"></div></section>
+  <section><h2>Voice</h2><div class="row"><button class="vmic">🎙</button><button class="vmic on">REC</button><span style="color:var(--ds-text-2);font-size:13px">ההקלטה נשארת אדומה בשני המצבים; במצב כהה המיקרופון לבן</span></div></section>
+  <section><h2>Toast · GRID</h2><div class="row"><span class="toast">נשמר</span><label class="gridtog" style="position:static"><input type="checkbox"> GRID</label></div></section>
+</main>
+<script>
+  ['bg','surface','surface-2','surface-3','border','text','text-2','text-3','primary','primary-btn','primary-soft','success','warning','danger','mic','kb'].forEach(function (k) {
+    document.getElementById('sw').insertAdjacentHTML('beforeend', '<div class="sw"><i style="background:var(--ds-' + k + ')"></i><span>--ds-' + k + '</span></div>'); });
+</script>
+</body>
+</html>

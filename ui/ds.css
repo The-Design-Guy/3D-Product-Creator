@@ -124,3 +124,7 @@ body.intro-on .hnav .hmain.on { color:var(--ds-text-2) !important; background:tr
 .toast { background:var(--ds-toast) !important; color:var(--ds-toast-ink) !important; border-radius:var(--ds-r-md) !important; box-shadow:var(--ds-shadow-2); }
 
 /* the page / scene background is NOT themed: the 3D viewport keeps its light backdrop in both themes (brief: the theme never touches the scene) */
+
+/* ---------------- form controls (shared, colour only – sizes stay as they are until Phase 2) ---------------- */
+input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color:var(--ds-primary-btn); }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline:none; box-shadow:var(--ds-focus); }
