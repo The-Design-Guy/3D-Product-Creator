@@ -142,3 +142,14 @@ body .scnfab #renderBtn.on { outline:2px solid var(--ds-primary) !important; out
   .subnav .stuf b { background:var(--ds-surface-3) !important; color:var(--ds-text) !important; border-radius:var(--ds-r-pill); padding:1px 8px; font-size:12px !important; }
   .subnav .stuf.on b { background:var(--ds-primary) !important; color:#fff !important; }
 }
+
+/* ---------------- cards: one look for the grid cards (families / structure / angles) and the wheel cards (product versions) ---------------- */
+.elcard { border-color:var(--ds-border) !important; border-radius:12px !important; background:var(--ds-surface) !important; transition:border-color .15s, box-shadow .15s; }
+.elcard:hover { border-color:var(--ds-primary) !important; box-shadow:var(--ds-shadow-2); }
+.elcard.on { border-color:var(--ds-primary) !important; box-shadow:0 0 0 2px var(--ds-primary) !important; }
+.flcard { border-radius:12px !important; }
+.flcard.on { border-color:var(--ds-primary) !important; }
+.flbar { background:rgba(24,34,48,.72) !important; font-weight:600 !important; }
+.flcard:not(.on) .flbar { background:rgba(24,34,48,.45) !important; }
+.flpick { color:var(--ds-primary-btn) !important; }
+.flcard.picked .flpick { background:var(--ds-primary-btn) !important; color:#fff !important; }
