@@ -24,9 +24,9 @@
 [data-theme="dark"] {
   --ds-bg:#080F19; --ds-surface:#101A29; --ds-surface-2:#162233; --ds-surface-3:#1C2A3E; --ds-border:#263548; --ds-border-strong:#33465E;
   --ds-text:#EDF2F7; --ds-text-2:#A9B6C6; --ds-text-3:#7F8EA1;
-  --ds-primary:#58A9F2; --ds-primary-hover:#7DBDF6; --ds-primary-soft:#14304D; --ds-on-primary:#FFFFFF; --ds-primary-btn:#1768B3;
+  --ds-primary:#0071BC; --ds-primary-hover:#005F9E; --ds-primary-soft:#14304D; --ds-on-primary:#FFFFFF; --ds-primary-btn:#0071BC;   /* the brand blue stays #0071BC in dark too (Royi 16.12) */
   --ds-success:#51C88D; --ds-success-soft:#11301F; --ds-warning:#F4C064; --ds-warning-soft:#33280F; --ds-danger:#FF858A; --ds-danger-soft:#3A1619;
-  --ds-focus:0 0 0 3px rgba(88,169,242,.38);
+  --ds-focus:0 0 0 3px rgba(0,113,188,.55);
   --ds-shadow-1:0 1px 2px rgba(0,0,0,.4); --ds-shadow-2:0 6px 18px rgba(0,0,0,.35); --ds-shadow-3:0 18px 48px rgba(0,0,0,.55);
   --ds-logo-ink:#EDF2F7; --ds-mic:#FFFFFF; --ds-mic-ink:#101820; --ds-kb:#1C2A3E; --ds-kb-ink:#EDF2F7; --ds-toast:#EDF2F7; --ds-toast-ink:#101820;   /* Royi: the mic is WHITE in dark mode */
 }
@@ -92,8 +92,8 @@ body.intro-on .hnav .hmain.on { color:var(--ds-text-2) !important; background:tr
     box-shadow:var(--ds-shadow-2) !important; font-weight:600 !important; }
   .scnfab .tb:hover { background:var(--ds-surface-2) !important; border-color:var(--ds-border-strong) !important; }
   .scnfab .tb.on { outline:0 !important; border-color:var(--ds-primary) !important; box-shadow:0 0 0 1px var(--ds-primary), var(--ds-shadow-2) !important; color:var(--ds-primary) !important; }
-  .scnfab .tb.big { background:var(--ds-primary-btn) !important; color:var(--ds-on-primary) !important; border-color:transparent !important; }
-  .scnfab .tb.big:hover { background:var(--ds-primary-hover) !important; }
+  .scnfab .tb.big:not(#renderBtn) { background:var(--ds-surface-3) !important; color:var(--ds-text) !important; border-color:var(--ds-border) !important; }   /* "add to scene": grey (Royi 16.12) */
+  .scnfab .tb.big:not(#renderBtn):hover { background:var(--ds-border) !important; }
 }
 
 /* ---------------- footer + GRID ---------------- */
@@ -131,10 +131,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline:none
 /* ARCHIVE is a menu, not a page: while it is open the tab looks "open", and only the page you are on is the active tab */
 .hnav .hmain.open { color:var(--ds-text) !important; background:var(--ds-surface-3) !important; }
 
-/* one primary per screen (SANDBOX: "add to scene"). The realistic render ("Wow!") costs money – its own strong style, not a second primary */
-body .scnfab #renderBtn, body .toolbar #renderBtn { background:var(--ds-text) !important; color:var(--ds-surface) !important; border-color:transparent !important; }
-body .scnfab #renderBtn svg, body .toolbar #renderBtn svg { color:var(--ds-surface) !important; }
-body .scnfab #renderBtn:hover, body .toolbar #renderBtn:hover { background:var(--ds-text-2) !important; }
+/* one primary per screen – SANDBOX's CTA is the realistic render ("Wow!"), in the brand blue (Royi 16.12) */
+body .scnfab #renderBtn, body .toolbar #renderBtn { background:var(--ds-primary-btn) !important; color:#fff !important; border-color:transparent !important; }
+body .scnfab #renderBtn svg, body .toolbar #renderBtn svg { color:#fff !important; }
+body .scnfab #renderBtn:hover, body .toolbar #renderBtn:hover { background:var(--ds-primary-hover) !important; }
 body .scnfab #renderBtn.on { outline:2px solid var(--ds-primary) !important; outline-offset:2px; }
 /* studio counters in the strip: the count sits in a quiet pill, the active filter in primary */
 @media (min-width:641px) {
@@ -142,8 +142,10 @@ body .scnfab #renderBtn.on { outline:2px solid var(--ds-primary) !important; out
   .subnav .stuf.on b { background:var(--ds-primary) !important; color:#fff !important; }
 }
 
+/* RULE (Royi 16.12): every product / scene photo keeps a LIGHT background in dark mode too – many were made on light backgrounds.
+   Card and photo frames use fixed light colours, never the --ds-surface tokens. */
 /* ---------------- cards: one look for the grid cards (families / structure / angles) and the wheel cards (product versions) ---------------- */
-.elcard { border-color:var(--ds-border) !important; border-radius:12px !important; background:var(--ds-surface) !important; transition:border-color .15s, box-shadow .15s; }
+.elcard { border-color:#DDE3EA !important; border-radius:12px !important; background:#fff !important; transition:border-color .15s, box-shadow .15s; }
 .elcard:hover { border-color:var(--ds-primary) !important; box-shadow:var(--ds-shadow-2); }
 .elcard.on { border-color:var(--ds-primary) !important; box-shadow:0 0 0 2px var(--ds-primary) !important; }
 .flcard { border-radius:12px !important; }
@@ -200,3 +202,7 @@ html[dir=ltr] .pdp .pdgo svg { transform:scaleX(-1); }
   html[dir=ltr] body.studio-on #stuSum { left:auto !important; right:36px; direction:ltr; }
   html[dir=ltr] body.studio-on #stuSum > span { margin:0 8px 0 0 !important; }
 }
+
+/* dark mode: blue text on the dark header would be hard to read, so the active tab is a filled #0071BC pill with white text */
+[data-theme="dark"] .hnav .hmain.on { background:#0071BC !important; color:#fff !important; }
+@media (min-width:641px) { [data-theme="dark"] .subnav .tb.sub.on { color:#fff !important; } [data-theme="dark"] .scnfab .tb.on { color:#fff !important; } }
