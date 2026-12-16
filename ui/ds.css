@@ -128,3 +128,6 @@ body.intro-on .hnav .hmain.on { color:var(--ds-text-2) !important; background:tr
 /* ---------------- form controls (shared, colour only – sizes stay as they are until Phase 2) ---------------- */
 input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color:var(--ds-primary-btn); }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline:none; box-shadow:var(--ds-focus); }
+
+/* ARCHIVE is a menu, not a page: while it is open the tab looks "open", and only the page you are on is the active tab */
+.hnav .hmain.open { color:var(--ds-text) !important; background:var(--ds-surface-3) !important; }
