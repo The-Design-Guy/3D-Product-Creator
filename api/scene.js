@@ -3,7 +3,7 @@
 // set what goes inside the bins (for the realistic render), change the room.
 // Admin only. The model only uses the product catalogue and the products listed with the request.
 import { isAdmin } from './_auth.js';
-import { pe2Enabled } from './_flags.js';
+import { pe2Enabled, voice2Enabled } from './_flags.js';
 let PE2_ON = false;                                    // read from the server flag at the start of every request
 const PE2 = () => PE2_ON;
 const loadDNA = () => PE2() ? import('../lib/pe/dna/index.js') : Promise.resolve(null);   // PE2 only – with the flag off nothing new is loaded
@@ -89,7 +89,9 @@ export default async function handler(req, res) {
   const text = String(req.body?.text || '').slice(0, 4000);
   if (!text.trim()) return res.status(400).json({ error: 'אין טקסט לפרש' });
   const room = req.body?.room || {};
-  const existing = Array.isArray(req.body?.items) ? req.body.items.slice(0, 60) : [];
+  // VOICE ENGINE 2.0 (its own server flag, independent of PE2): the whole product catalogue, no silent count cap, more of the scene
+  const V2 = req.body?.v2 === true && await voice2Enabled();
+  const allItems = Array.isArray(req.body?.items) ? req.body.items : [], existing = allItems.slice(0, V2 ? 150 : 60), omitted = Math.max(0, allItems.length - existing.length);
   const models = req.body?.models && typeof req.body.models === 'object' ? req.body.models : {};
   const selected = req.body?.selected ?? null;
   const light = req.body?.light || null;
@@ -288,10 +290,12 @@ export default async function handler(req, res) {
     ] : ['Never use commit.']),
     'Every field that is not used by an op is null. Use only the product ids listed. Do not invent things the user did not ask for.',
   ].join('\n');
-  const dna = await loadDNA();
-  const schemaPE = PE2() ? dna.pe2PlannerSchemaPatch(schema) : schema;              // PE2: FORTIS (and every registry family) can be added / set
-  const pe2Ctx = PE2() ? `PE2 – families added to the catalogue above (settings in settings.<type>):\n${dna.contextFor({ types:['fortis'] })}\n` : '';
-  const user = pe2Ctx + `${looks ? `Looks: ${JSON.stringify(looks)}\n` : ''}Room now: ${JSON.stringify(room)}\nLighting now: ${JSON.stringify(light)}\nSelected product id: ${selected === null ? 'none' : selected}\nProducts in the scene: ${JSON.stringify(existing)}\nSaved models per type: ${JSON.stringify(models)}\n\nRequest:\n${text}`;
+  const dna = V2 && !PE2() ? await import('../lib/pe/dna/index.js') : await loadDNA();
+  const schemaPE = PE2() || V2 ? dna.pe2PlannerSchemaPatch(schema) : schema;       // PE2 / VOICE2: FORTIS (and every registry family) can be added / set
+  const vreg = V2 ? await import('../lib/voice/registry.js') : null, named = V2 ? [...new Set(vreg.matchFamilies(text).flatMap(m => m.ids))] : [];
+  const pe2Ctx = PE2() || V2 ? `${V2 ? 'VOICE2' : 'PE2'} – families added to the catalogue above (settings in settings.<type>):\n${dna.contextFor({ types:[...new Set(['fortis', ...named])] })}\n` : '';
+  const v2Rules = V2 ? '\nVOICE2 RULES: never change a number the user said – if a size / count / model they asked for is not an allowed value, keep the nearest op OUT and explain in "understood" which values exist. A count is the number of items asked (not capped by you). Never add a "room" op unless the user asked to change the room. Words of negation ("אל תוסיף", "אין צורך", "don\'t add") = no add.' + (omitted ? `\n${omitted} more products exist in the scene but are not listed here – if the user means one of them, say so in "understood" and use no op.` : '') : '';
+  const user = pe2Ctx + v2Rules + `${looks ? `Looks: ${JSON.stringify(looks)}\n` : ''}Room now: ${JSON.stringify(room)}\nLighting now: ${JSON.stringify(light)}\nSelected product id: ${selected === null ? 'none' : selected}\nProducts in the scene: ${JSON.stringify(existing)}\nSaved models per type: ${JSON.stringify(models)}\n\nRequest:\n${text}`;
   try {
     const r = await fetch('https://api.openai.com/v1/chat/completions', {
       method:'POST',
@@ -305,13 +309,17 @@ export default async function handler(req, res) {
     const j = await r.json();
     if (!r.ok) return res.status(502).json({ error:j.error?.message || `OpenAI error ${r.status}` });
     const out = JSON.parse(j.choices?.[0]?.message?.content || '{}');
+    const overCap = [];
     out.ops = (out.ops || []).filter(o => OPS.includes(o.op)).slice(0, 40)
-      .map(o => ({ ...o, count:o.count === null ? null : Math.max(1, Math.min(12, Math.round(o.count))) }));
-    if (PE2()) {                                           // server-side: a product type / its settings must exist in the registry
+      .map(o => { const c = o.count === null || o.count === undefined ? null : Math.round(o.count);
+        if (V2 && c !== null && (c < 1 || c > 12)) { overCap.push({ op:o.op, type:o.type || null, asked:c, max:12 }); return { ...o, count:c }; }   // VOICE2: reported, never clamped silently
+        return { ...o, count:c === null ? null : Math.max(1, Math.min(12, c)) }; });
+    if (V2) out.v2 = { version:1, omitted, overCap, named };
+    if (PE2() || V2) {                                           // server-side: a product type / its settings must exist in the registry
       const typeOf = (o) => o.type || ((existing.find(e => e && e.id === (o.target ?? selected)) || {}).type) || null, rejected = [];
       out.ops = out.ops.filter(o => { if (!o.settings && !o.type) return true; const t = typeOf(o); if (!t) return true;
         const v = dna.validateProduct({ type:t, settings:o.settings || {} }); if (!v.ok) rejected.push({ op:o.op, type:t, errors:v.errors }); return v.ok; });
-      out.pe2 = { rejected };
+      if (PE2()) out.pe2 = { rejected }; if (V2) out.v2.rejected = rejected;
     }
     return res.status(200).json(out);
   } catch (e) {

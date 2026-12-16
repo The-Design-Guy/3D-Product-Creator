@@ -3,6 +3,10 @@
 //
 //   POST /api/transcribe?lang=he|en   (admin)  raw audio body (webm / mp4 / ogg / wav) → { text }
 import { isAdmin } from './_auth.js';
+import { voice2Enabled } from './_flags.js';
+//   VOICE ENGINE 2.0 (?v=2, its server flag on): the language is NOT taken from the page – lang=auto (default) lets the model detect
+//   Hebrew / English / mixed speech, lang=he|en forces it; the hint is built from the live product registry + the scene's own names (ctx);
+//   the answer carries the raw text, the request id, timings and the provider's usage when it sends one (nothing is invented).
 
 export const config = { maxDuration: 60 };
 const MODEL = process.env.OPENAI_TRANSCRIBE_MODEL || 'gpt-4o-transcribe';
@@ -36,16 +40,25 @@ export default async function handler(req, res) {
     if (buf.length < 800) return res.status(200).json({ text:'' });                 // nothing was said
     if (buf.length > 4_300_000) return res.status(413).json({ error:'ההקלטה ארוכה מדי' });
     const en = String(req.query?.lang || '') === 'en';
+    const v2 = String(req.query?.v || '') === '2' && await voice2Enabled(), t0 = Date.now();
+    const lang = v2 ? (['he', 'en'].includes(String(req.query?.lang)) ? String(req.query.lang) : 'auto') : (en ? 'en' : 'he');
+    let prompt = en ? HINT_EN : HINT_HE;
+    if (v2) { const { vocabulary } = await import('../lib/voice/registry.js');
+      const ctx = String(req.query?.ctx || '').slice(0, 600).split('|').map(x => x.trim()).filter(Boolean);
+      prompt = `HISTORGIC by MEDIKUP – storage planning; Hebrew, English or both in one sentence. Product names: ${vocabulary({ sceneNames:ctx })}. Numbers, sizes (ס"מ / cm / mm / מטר / inch) and counts exactly as said.`; }
     const f = new FormData();
     f.append('file', new Blob([buf], { type }), 'speech.' + EXT[type]);
     f.append('model', MODEL);
-    f.append('language', en ? 'en' : 'he');
-    f.append('prompt', en ? HINT_EN : HINT_HE);
+    if (lang !== 'auto') f.append('language', lang);
+    f.append('prompt', prompt);
     f.append('response_format', 'json');
     const r = await fetch('https://api.openai.com/v1/audio/transcriptions', { method:'POST', headers:{ Authorization:`Bearer ${process.env.OPENAI_API_KEY}` }, body:f });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return res.status(502).json({ error:j.error?.message || `OpenAI ${r.status}` });
-    return res.status(200).json({ text:String(j.text || '').trim() });
+    const text = String(j.text || '').trim();
+    if (!v2) return res.status(200).json({ text });
+    return res.status(200).json({ v:2, text, raw:j.text ?? '', requestId:String(req.query?.sid || '').slice(0, 40) || null, model:MODEL, language:lang,
+      ms:Date.now() - t0, bytes:buf.length, usage:j.usage || null });          // usage only when the provider sends it
   } catch (e) {
     return res.status(500).json({ error:e.message || 'transcribe failed' });
   }

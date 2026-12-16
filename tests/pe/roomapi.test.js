@@ -19,7 +19,7 @@ test('the server flag decides: PE2_ENABLED=0 forces off, =1 forces on, no Redis 
   delete process.env.PE2_ENABLED; assert.equal(await pe2Enabled(), false);      // no Redis configured in tests → off, never on
 });
 test('/api/flags: GET says who decided; POST needs the admin password and cannot override Vercel', async () => {
-  process.env.PE2_ENABLED = '1'; let r = mockRes(); await flags(req(null, false, 'GET'), r); assert.deepEqual(r.body, { pe2:true, forced:'on' });
+  process.env.PE2_ENABLED = '1'; let r = mockRes(); await flags(req(null, false, 'GET'), r); assert.equal(r.body.pe2, true); assert.equal(r.body.forced, 'on'); assert.equal(r.body.voice2, false);
   r = mockRes(); await flags(req({ pe2:false }, false), r); assert.equal(r.code, 401);
   r = mockRes(); await flags(req({ pe2:false }), r); assert.equal(r.code, 409);
 });
