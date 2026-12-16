@@ -156,7 +156,7 @@ body .scnfab #renderBtn.on { outline:2px solid var(--ds-primary) !important; out
 /* ---------------- configurator footer: one primary + cancel, as everywhere (cancel = the same as ✕: the draft leaves the room) ---------------- */
 .itpop .itacts { display:flex; gap:8px; flex:none; }
 .itpop .itacts .btn { width:auto !important; flex:1; }
-.itpop .itacts .btn:not(.primary) { flex:0 0 auto; min-width:96px; border:1px solid #DDE3EA !important; background:#fff !important; color:#182230 !important; }   /* the panel itself is still light in dark mode (Phase 2, step 7) */
+.itpop .itacts [data-x] { order:-1; }   /* cancel first, the primary at the far end – as in the door editor and the dialogs */
 body.studio-on #itPop .itpic > .itacts { align-self:stretch; }
 
 /* ---------------- a product's versions – like a shop's product page (Royi 16.12): big photo, a row of small photos, one button ---------------- */
@@ -176,3 +176,18 @@ body.studio-on #itPop .itpic > .itacts { align-self:stretch; }
 .pdp .pdgo { display:inline-flex; align-items:center; justify-content:center; gap:6px; width:100%; padding:11px 14px; font-size:15px; }
 .pdp .pdgo svg { width:13px; height:13px; }
 html[dir=ltr] .pdp .pdgo svg { transform:scaleX(-1); }
+
+/* ---------------- one editor shell for every product editor (door / window / obstacle = #elPop, products = #itPop), Royi 16.12 ----------------
+   same frame, same header, same section labels, same footer: [Cancel] [primary]. Their width stays as it is: the door editor sits beside
+   the door in the room (its position sliders need the room in view); the product editor keeps its live 3D preview. */
+.elpop, .itpop { border-radius:16px !important; border:1px solid #DDE3EA !important; box-shadow:0 14px 40px rgba(16,24,32,.16) !important; }
+.elpop .eph, .itpop .eph { min-height:36px; }
+.elpop .eph h3, .itpop .eph h3 { font-size:17px !important; font-weight:700 !important; color:#182230; margin:0; }
+.elpop .eph .xb, .itpop .isx { width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; border:0; background:none; color:#566579; cursor:pointer; }
+.elpop .eph .xb:hover, .itpop .isx:hover { background:#F0F3F7; color:#182230; }
+.elpop .elbl { font-size:12.5px !important; font-weight:600 !important; color:#566579 !important; }
+.elpop .eacts, .itpop .itacts { display:flex; gap:8px; }
+.elpop .eacts .btn, .itpop .itacts .btn { padding:10px 14px; font-size:14.5px; font-weight:600; border-radius:10px; }
+.elpop .eacts .btn.primary, .itpop .itacts .btn.primary { flex:1; }
+.elpop .eacts button.btn.bghost, .itpop .itacts [data-x] { flex:0 0 auto; min-width:96px; border:1px solid #DDE3EA !important; background:#fff !important; color:#182230 !important; }
+.elpop .eacts button.btn.bghost:hover, .itpop .itacts [data-x]:hover { border-color:#C9D2DC !important; background:#F5F7FA !important; }
