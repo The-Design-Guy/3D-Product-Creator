@@ -6,6 +6,7 @@
 //   POST ?a=photo&id=…&n=0..7        (phone)  raw JPEG/WebP body → { url }    one photo
 //   POST ?a=analyze&id=…             (phone)  JSON { known:{ what:'back'|'side'|'height', m } }? → { result }   the AI reads the room
 //   POST ?a=confirm&id=…             (phone)  JSON { result } → { ok }        the (corrected) room goes to the computer
+//   POST ?a=finish&id=…              (phone, PE2 only) → { ok }               the photos go to the computer as they are (no analysis on the phone)
 //   POST ?a=cancel&id=…              (either)
 //   POST ?a=new&share=1              (admin)  → { id, exp }                   a link to send to someone else: works for an hour
 //   POST ?a=ask&id=…                 (phone)  → { wa, by }                    the link expired: ask the agent for more time
@@ -16,6 +17,7 @@
 import { randomBytes } from 'node:crypto';
 import { isAdmin } from './_auth.js';
 import { redis } from './_redis.js';
+import { pe2Enabled } from './_flags.js';
 
 export const config = { maxDuration: 60 };
 const TTL = 1800, MAX_PHOTOS = 8;
@@ -168,6 +170,13 @@ export default async function handler(req, res) {
       if (!r) return res.status(400).json({ error:'אין עדיין ניתוח של החדר' });
       s.result = r; s.status = 'done'; await save(id, s);
       return res.status(200).json({ ok:true });
+    }
+    if (a === 'finish') {                                                // PE2 only: the phone just sends the photos – no analysis here; the
+      if (!(await pe2Enabled())) return res.status(409).json({ error:'PE2 כבוי – המשיכו במסלול הרגיל', pe2:false });   // computer runs the one PE2 analysis
+      const urls = s.photos.filter(Boolean);
+      if (urls.length < 4) return res.status(400).json({ error:'צריך לפחות 4 תמונות' });
+      s.result = null; s.pe2 = true; s.status = 'done'; s.error = ''; await save(id, s);
+      return res.status(200).json({ ok:true, pe2:true });
     }
     if (a === 'cancel') { s.status = 'cancelled'; await save(id, s); return res.status(200).json({ ok:true }); }
     return res.status(400).json({ error:'unknown action' });

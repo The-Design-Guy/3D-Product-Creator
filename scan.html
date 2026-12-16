@@ -185,6 +185,7 @@ const AIM = ['כוונו לקיר האחורי', 'הפינה הימנית-אחו
 const shots = Array(N).fill(null);     // { url (preview), up: 'busy' | 'ok' | 'err' }
 let next = 0, stream = null, heading = null, h0 = null, holdT = 0, compass = false, result = null;
 
+let PE2SCAN = false; fetch('/api/flags', { cache:'no-store' }).then(r => r.json()).then(j => { PE2SCAN = !!(j && j.pe2); }).catch(() => {});   // the server decides
 function show(id) { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; }
 async function api(a, body, type) {
   const r = await fetch(`/api/scan?a=${a}&id=${encodeURIComponent(SID)}${a === 'photo' ? '&n=' + body.n : ''}${window.HG_EN ? '&lang=en' : ''}`, {
@@ -331,6 +332,11 @@ $('nextBtn').onclick = async () => {
   }
   if (cnt() < 4) { show('cam'); requestAnimationFrame(loop); alert(`צריך לפחות 4 תמונות שעלו בהצלחה – כרגע עלו ${cnt()}.` + (lastErr ? `\nהשגיאה: ${lastErr}` : '')); return; }
   if (cnt() < N && !confirm(`עלו ${cnt()} מתוך ${N} תמונות. לשלוח בכל זאת?`)) return;
+  if (PE2SCAN) {                       // PE2: no analysis on the phone – the computer runs the one analysis (no double cost / wait)
+    show('sWait'); $('waitTxt').textContent = 'שולח את התמונות למחשב…';
+    try { await api('finish'); stream && stream.getTracks().forEach(t => t.stop()); show('sDone'); confetti(); navigator.vibrate && navigator.vibrate([60, 40, 60]); return; }
+    catch (e) { if (!/PE2/.test(e.message)) { alert(e.message); show('cam'); requestAnimationFrame(loop); return; } PE2SCAN = false; }   // the server says PE2 is off → the usual path
+  }
   const known = await askKnown();
   if (known === undefined) return;
   show('sWait'); $('waitTxt').textContent = 'מנתח את החדר… (עד דקה)';

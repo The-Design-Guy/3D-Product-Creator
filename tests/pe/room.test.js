@@ -24,12 +24,12 @@ test('not merged by name alone: same kind on another wall, far along the wall, o
 });
 test('a group ("3 side by side") is expanded, and still merges with the same group in another photo', () => {
   const A = R.fromObservations(AI([obs({ image:0, count:3, pos:{ a:0, b:0.5 } }), obs({ image:1, count:3, pos:{ a:0.02, b:0.5 } })]));
-  assert.equal(A.entities.length, 3); assert.ok(A.entities.every(e => e.evidence.length === 2 && e.groupOf === 3));
+  assert.equal(A.entities.length, 3); assert.ok(A.entities.every(e => e.evidence.length === 2 && e.res.group.of === 3));
 });
 test('AI sizes are estimates with a range; nothing from the photos is ever "measured"', () => {
   const A = R.fromObservations(AI([obs({ image:0 })]));
   assert.equal(A.dims.Wres.status, 'estimated'); assert.deepEqual(A.dims.Wres.range, [5800, 6200]);
-  const e = A.entities[0]; assert.equal(e.res.w.source, 'vision_estimate'); assert.equal(e.res.place.status, 'estimated');
+  const e = A.entities[0]; assert.equal(e.res.w.source, 'vision_estimate'); assert.equal(e.res.place.status.position, 'estimated');
 });
 test('measured anchors win; an entered value stays an estimate; a measured one is measured', () => {
   let A = R.fromObservations(AI([obs({ image:0 })]));
@@ -37,8 +37,8 @@ test('measured anchors win; an entered value stays an estimate; a measured one i
   const id = A.entities[0].id;
   A = R.setField(A, id, 'w', 1000, false); assert.equal(A.entities[0].res.w.status, 'entered');
   A = R.setField(A, id, 'w', 1000, true); assert.equal(A.entities[0].res.w.status, 'measured');
-  assert.equal(A.entities[0].res.place.status, 'estimated');           // its place along the wall is still from the photo
-  A = R.setField(A, id, 'offset', 600, true); assert.equal(A.entities[0].res.place.status, 'measured');
+  assert.equal(A.entities[0].res.place.status.position, 'estimated');  // its place along the wall is still from the photo
+  A = R.setField(A, id, 'offset', 600, true); assert.equal(A.entities[0].res.place.status.position, 'measured');
   assert.equal(A.entities[0].res.place.xMm, 600 + 500);
 });
 test('two anchors for one dimension that disagree = a conflict, both kept, no build until resolved', () => {
@@ -85,7 +85,7 @@ test('toScene: openings / obstacles / products / furniture from the library; any
   assert.equal(S.room.obstacles.filter(o => o.kind === 'proxy').length, 2);            // the fridge AND the product that is not in the catalogue
   assert.equal(S.items.filter(i => i.type === 'tech').length, 1); assert.equal(S.items.filter(i => i.type === 'furn').length, 1);
   const p = S.room.obstacles.find(o => o.label === 'מקרר'); assert.equal(p.rot, -90); assert.ok(p.x > 5000);
-  assert.ok(S.items.every(i => i.pe2 && i.pe2.status));
+  assert.ok(S.items.every(i => i.pe2 && i.pe2.status && i.pe2.status.position));
 });
 test('confirm: blocked while the room size is missing; the baseline is a frozen copy with its revision', () => {
   let A = R.fromObservations({ images:[], room:{ shape:'rectangular', width_cm:null, depth_cm:null, height_cm:null, walls:{} }, observations:[] });
