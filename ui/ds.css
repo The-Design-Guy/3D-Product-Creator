@@ -191,3 +191,12 @@ html[dir=ltr] .pdp .pdgo svg { transform:scaleX(-1); }
 .elpop .eacts .btn.primary, .itpop .itacts .btn.primary { flex:1; }
 .elpop .eacts button.btn.bghost, .itpop .itacts [data-x] { flex:0 0 auto; min-width:96px; border:1px solid #DDE3EA !important; background:#fff !important; color:#182230 !important; }
 .elpop .eacts button.btn.bghost:hover, .itpop .itacts [data-x]:hover { border-color:#C9D2DC !important; background:#F5F7FA !important; }
+
+/* ---------------- studio: the status count is compact, right under the status title (it was a big number in the middle of the column) ---------------- */
+@media (min-width:641px) {
+  body.studio-on:not(:has(#studio.on)) #stuSum { top:calc(var(--hh) + var(--sh, 0px) + 84px) !important; transform:none !important; }
+  body.studio-on #stuSum > span { display:inline; font-size:12.5px !important; margin:0 0 0 8px !important; }
+  body.studio-on #stuSum > div { font-size:18px !important; font-weight:700 !important; gap:6px !important; }
+  html[dir=ltr] body.studio-on #stuSum { left:auto !important; right:36px; direction:ltr; }
+  html[dir=ltr] body.studio-on #stuSum > span { margin:0 8px 0 0 !important; }
+}
