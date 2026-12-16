@@ -158,3 +158,21 @@ body .scnfab #renderBtn.on { outline:2px solid var(--ds-primary) !important; out
 .itpop .itacts .btn { width:auto !important; flex:1; }
 .itpop .itacts .btn:not(.primary) { flex:0 0 auto; min-width:96px; border:1px solid #DDE3EA !important; background:#fff !important; color:#182230 !important; }   /* the panel itself is still light in dark mode (Phase 2, step 7) */
 body.studio-on #itPop .itpic > .itacts { align-self:stretch; }
+
+/* ---------------- a product's versions – like a shop's product page (Royi 16.12): big photo, a row of small photos, one button ---------------- */
+.pdp { display:grid; gap:10px; }
+.pdp .pdhero { position:relative; aspect-ratio:4/5; max-height:46vh; border:1px solid #DDE3EA; border-radius:14px; background:#F3F5F8; display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:pointer; }
+.pdp .pdhero img { max-width:88%; max-height:92%; object-fit:contain; }
+.pdp .pdhero .cwico { position:static; background:none !important; }
+.pdp .pdcnt { position:absolute; top:10px; inset-inline-end:10px; font:600 11.5px/1 'JetBrains Mono', ui-monospace, monospace; color:#566579; background:rgba(255,255,255,.92); border:1px solid #DDE3EA; border-radius:6px; padding:4px 6px; direction:ltr; }
+.pdp .pdnm { font-size:16px; font-weight:700; color:#182230; }   /* the add panel is still light in dark mode */
+.pdp .pdthumbs { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; }
+.pdp .pdthumbs button { aspect-ratio:1/1; border:1px solid #DDE3EA; border-radius:10px; background:#F3F5F8; padding:4px; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-width:0; font:inherit; }
+.pdp .pdthumbs button img { max-width:100%; max-height:74%; object-fit:contain; }
+.pdp .pdthumbs button span { font-size:10.5px; color:#566579; line-height:1.15; text-align:center; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; max-width:100%; }
+.pdp .pdthumbs button:hover { border-color:#C9D2DC; }
+.pdp .pdthumbs button.on { border-color:var(--ds-primary-btn); box-shadow:0 0 0 1px var(--ds-primary-btn); } .pdp .pdthumbs button.on span { color:var(--ds-primary-btn); font-weight:600; }
+.pdp .pdthumbs button:focus-visible { outline:none; box-shadow:var(--ds-focus); }
+.pdp .pdgo { display:inline-flex; align-items:center; justify-content:center; gap:6px; width:100%; padding:11px 14px; font-size:15px; }
+.pdp .pdgo svg { width:13px; height:13px; }
+html[dir=ltr] .pdp .pdgo svg { transform:scaleX(-1); }
