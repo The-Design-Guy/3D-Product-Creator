@@ -55,7 +55,8 @@ export default async function handler(req, res) {
     const r = await fetch('https://api.openai.com/v1/audio/transcriptions', { method:'POST', headers:{ Authorization:`Bearer ${process.env.OPENAI_API_KEY}` }, body:f });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return res.status(502).json({ error:j.error?.message || `OpenAI ${r.status}` });
-    const text = String(j.text || '').trim();
+    // the model keeps writing "ארכלית" (with כ) although the hint spells "ארקלית" – fixed here, every time (Royi 18.12)
+    const text = String(j.text || '').trim().replace(/([אע])רכלי(ת|ות)/g, 'ארקלי$2');
     if (!v2) return res.status(200).json({ text });
     return res.status(200).json({ v:2, text, raw:j.text ?? '', requestId:String(req.query?.sid || '').slice(0, 40) || null, model:MODEL, language:lang,
       ms:Date.now() - t0, bytes:buf.length, usage:j.usage || null });          // usage only when the provider sends it
